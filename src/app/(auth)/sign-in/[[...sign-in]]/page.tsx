@@ -1,6 +1,6 @@
 import { SignIn } from "@clerk/nextjs";
 import Link from "next/link";
-import { AlertTriangle, MapPinned } from "lucide-react";
+import { AlertTriangle, LockKeyhole, MapPinned } from "lucide-react";
 import { AppButton } from "@/components/shared/app-button";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Badge } from "@/components/ui/badge";
@@ -17,25 +17,53 @@ export const metadata = createPageMetadata(
 
 const clerkEnabled = isClerkFrontendConfigured();
 
-export default function SignInPage() {
+type SignInPageProps = {
+  params: Promise<{
+    "sign-in"?: string[];
+  }>;
+};
+
+function getAuthCopy(segments: string[]) {
+  const isPasswordRecovery = segments.some((segment) =>
+    ["forgot-password", "reset-password"].includes(segment),
+  );
+
+  if (isPasswordRecovery) {
+    return {
+      eyebrow: "Password recovery",
+      title: "Reset your password",
+      subtitle: "Enter your email and we will send you a secure reset link.",
+    };
+  }
+
+  return {
+    eyebrow: "Sign in",
+    title: "Welcome back",
+    subtitle: "Sign in to manage your drone deliveries.",
+  };
+}
+
+export default async function SignInPage({ params }: SignInPageProps) {
+  const resolvedParams = await params;
+  const authCopy = getAuthCopy(resolvedParams["sign-in"] ?? []);
+
   if (!clerkEnabled) {
     return (
       <div className="grid gap-5">
         <div className="space-y-3">
-          <Badge variant="outline">Sign In</Badge>
-          <h1 className="type-h2">Sign in is ready, but Clerk is not configured locally.</h1>
+          <Badge variant="outline">Secure access</Badge>
+          <h1 className="type-h2">Sign in is temporarily unavailable.</h1>
           <p className="type-subtitle">
-            SkySend can run without Clerk during local UI work, but authentication
-            needs real Clerk keys in <code>.env.local</code> before this form can
-            go live.
+            Account access cannot be opened right now. Please return shortly or
+            contact SkySend support if the issue continues.
           </p>
         </div>
 
         <EmptyState
-          title="Authentication is not configured yet"
-          description="Add a real Clerk publishable key and secret key to enable the sign-in flow."
+          title="Secure access unavailable"
+          description="The authentication service is not ready to accept sign-ins at this moment."
           icon={<AlertTriangle className="size-6" />}
-          primaryAction={{ label: "Back to Home", href: "/" }}
+          primaryAction={{ label: "Back to SkySend", href: "/" }}
           secondaryAction={{ label: "Contact", href: "/contact" }}
         />
       </div>
@@ -46,23 +74,30 @@ export default function SignInPage() {
     <div className="grid gap-5">
       <div className="space-y-4">
         <Badge variant="outline" className="w-fit">
-          Sign In
+          {authCopy.eyebrow}
         </Badge>
         <div className="space-y-3">
-          <h1 className="type-h2">Open your SkySend workspace.</h1>
+          <h1 className="type-h2">{authCopy.title}</h1>
           <p className="type-subtitle">
-            Sign in to create deliveries, track active orders and access the
-            client, admin or operator surface connected to your account.
+            {authCopy.subtitle}
           </p>
         </div>
       </div>
 
-      <Card className="rounded-[var(--ui-radius-panel)] shadow-[var(--elevation-panel)]">
+      <Card className="rounded-[var(--ui-radius-panel)] border-border/80 bg-card/95 shadow-[var(--elevation-panel)]">
         <CardContent className="grid gap-5 p-5 sm:p-6">
-          <div className="flex flex-wrap items-center gap-3 rounded-[calc(var(--radius)+0.375rem)] border border-border/80 bg-secondary/45 px-4 py-3">
+          <div className="flex flex-wrap items-center gap-3 rounded-[calc(var(--radius)+0.375rem)] border border-primary/20 bg-primary/10 px-4 py-3">
+            <LockKeyhole className="size-4 text-primary" />
+            <p className="text-sm leading-7 text-muted-foreground">
+              Clerk secures your account while SkySend keeps the experience
+              inside the delivery platform.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 rounded-[calc(var(--radius)+0.375rem)] border border-border/80 bg-secondary/35 px-4 py-3">
             <MapPinned className="size-4 text-foreground" />
             <p className="text-sm leading-7 text-muted-foreground">
-              Service is currently active inside the Pitesti coverage area.
+              Service is currently active inside the Pitești coverage area.
             </p>
           </div>
 
@@ -71,7 +106,7 @@ export default function SignInPage() {
               appearance={clerkAppearance}
               path="/sign-in"
               routing="path"
-              forceRedirectUrl={roleRoutingPaths.authContinue}
+              fallbackRedirectUrl={roleRoutingPaths.authContinue}
               signUpUrl="/sign-up"
             />
           </div>
@@ -80,7 +115,7 @@ export default function SignInPage() {
 
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
-          New to SkySend? Create an account to access the product flow.
+          New to SkySend? Create an account to start sending parcels.
         </p>
         <AppButton asChild variant="ghost" size="sm">
           <Link href="/sign-up">Create account</Link>

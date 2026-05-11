@@ -22,6 +22,11 @@ type EnvShape = {
   MAP_PROVIDER_SECRET_KEY: string;
   RESEND_API_KEY: string;
   RESEND_FROM_EMAIL: string;
+  AI_PROVIDER?: string;
+  OPENROUTER_API_KEY?: string;
+  OPENROUTER_MODEL?: string;
+  OPENROUTER_SITE_URL?: string;
+  OPENROUTER_APP_NAME?: string;
   OPENAI_API_KEY?: string;
 };
 
@@ -51,11 +56,16 @@ const serverEnvKeys = [
   "STRIPE_SECRET_KEY",
   "STRIPE_WEBHOOK_SECRET",
   "MAP_PROVIDER_SECRET_KEY",
-  "RESEND_API_KEY",
-  "RESEND_FROM_EMAIL",
 ] as const satisfies readonly (keyof EnvShape)[];
 
 const optionalServerEnvKeys = [
+  "RESEND_API_KEY",
+  "RESEND_FROM_EMAIL",
+  "AI_PROVIDER",
+  "OPENROUTER_API_KEY",
+  "OPENROUTER_MODEL",
+  "OPENROUTER_SITE_URL",
+  "OPENROUTER_APP_NAME",
   "OPENAI_API_KEY",
 ] as const satisfies readonly (keyof EnvShape)[];
 

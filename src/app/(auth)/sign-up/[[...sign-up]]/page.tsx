@@ -1,6 +1,6 @@
 import { SignUp } from "@clerk/nextjs";
 import Link from "next/link";
-import { AlertTriangle, MapPinned } from "lucide-react";
+import { AlertTriangle, LockKeyhole, MapPinned } from "lucide-react";
 import { AppButton } from "@/components/shared/app-button";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Badge } from "@/components/ui/badge";
@@ -22,19 +22,19 @@ export default function SignUpPage() {
     return (
       <div className="grid gap-5">
         <div className="space-y-3">
-          <Badge variant="outline">Sign Up</Badge>
-          <h1 className="type-h2">Account creation is prepared, but Clerk is not configured locally.</h1>
+          <Badge variant="outline">Create account</Badge>
+          <h1 className="type-h2">Account creation is temporarily unavailable.</h1>
           <p className="type-subtitle">
-            The product surface is ready for sign-up, but local auth still needs
-            real Clerk environment values before registration can be enabled.
+            New account access cannot be opened right now. Please return
+            shortly or contact SkySend support if the issue continues.
           </p>
         </div>
 
         <EmptyState
-          title="Authentication is not configured yet"
-          description="Add real Clerk local values to enable account creation."
+          title="Secure registration unavailable"
+          description="The authentication service is not ready to accept new accounts at this moment."
           icon={<AlertTriangle className="size-6" />}
-          primaryAction={{ label: "Back to Home", href: "/" }}
+          primaryAction={{ label: "Back to SkySend", href: "/" }}
           secondaryAction={{ label: "Contact", href: "/contact" }}
         />
       </div>
@@ -45,24 +45,30 @@ export default function SignUpPage() {
     <div className="grid gap-5">
       <div className="space-y-4">
         <Badge variant="outline" className="w-fit">
-          Sign Up
+          Create account
         </Badge>
         <div className="space-y-3">
-          <h1 className="type-h2">Create your SkySend account.</h1>
+          <h1 className="type-h2">Create your SkySend account</h1>
           <p className="type-subtitle">
-            Set up access to the live product surface and keep the same clean
-            sign-up path whether the account will enter the client, admin or
-            operator workspace.
+            Start sending parcels across the active Pitești service area.
           </p>
         </div>
       </div>
 
-      <Card className="rounded-[var(--ui-radius-panel)] shadow-[var(--elevation-panel)]">
+      <Card className="rounded-[var(--ui-radius-panel)] border-border/80 bg-card/95 shadow-[var(--elevation-panel)]">
         <CardContent className="grid gap-5 p-5 sm:p-6">
-          <div className="flex flex-wrap items-center gap-3 rounded-[calc(var(--radius)+0.375rem)] border border-border/80 bg-secondary/45 px-4 py-3">
+          <div className="flex flex-wrap items-center gap-3 rounded-[calc(var(--radius)+0.375rem)] border border-primary/20 bg-primary/10 px-4 py-3">
+            <LockKeyhole className="size-4 text-primary" />
+            <p className="text-sm leading-7 text-muted-foreground">
+              Clerk handles account security, verification and session
+              management for SkySend.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 rounded-[calc(var(--radius)+0.375rem)] border border-border/80 bg-secondary/35 px-4 py-3">
             <MapPinned className="size-4 text-foreground" />
             <p className="text-sm leading-7 text-muted-foreground">
-              SkySend is currently available in the active Pitesti delivery zone.
+              SkySend is currently available in the active Pitești delivery zone.
             </p>
           </div>
 
@@ -71,7 +77,7 @@ export default function SignUpPage() {
               appearance={clerkAppearance}
               path="/sign-up"
               routing="path"
-              forceRedirectUrl={roleRoutingPaths.authContinue}
+              fallbackRedirectUrl={roleRoutingPaths.authContinue}
               signInUrl="/sign-in"
             />
           </div>
@@ -80,7 +86,7 @@ export default function SignUpPage() {
 
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
-          Already have access? Use the sign-in flow instead.
+          Already have access? Sign in to your SkySend account.
         </p>
         <AppButton asChild variant="ghost" size="sm">
           <Link href="/sign-in">Sign in</Link>

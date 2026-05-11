@@ -47,7 +47,7 @@ function getAvailableTestCard(cards: readonly ClientSavedTestCard[]) {
 }
 
 function getTestCardStatus(card: StripeTestCard): ClientSavedTestCard["status"] {
-  return card.behaviorLabel === "Payment succeeds" ? "test_ready" : "needs_review";
+  return card.behaviorLabel === "Accepted" ? "test_ready" : "needs_review";
 }
 
 type AddTestCardPanelProps = {
@@ -178,7 +178,7 @@ function AddTestCardPanel({
                     tone={
                       isAlreadyAdded
                         ? "neutral"
-                        : card.behaviorLabel === "Payment succeeds"
+                        : card.behaviorLabel === "Accepted"
                           ? "success"
                           : "warning"
                     }
@@ -194,7 +194,7 @@ function AddTestCardPanel({
                     <p className="mt-1 font-medium text-foreground">{card.last4}</p>
                   </div>
                   <div>
-                    <p className="text-sm text-muted-foreground">Behavior</p>
+                    <p className="text-sm text-muted-foreground">Payment status</p>
                     <p className="mt-1 font-medium text-foreground">
                       {card.behaviorLabel}
                     </p>
@@ -328,7 +328,7 @@ export function PaymentMethodsView({ initialCards }: PaymentMethodsViewProps) {
         <SectionCard
           eyebrow="Saved Cards"
           title="Cards available for checkout"
-          description="Use saved cards for default payment selection, review handling and future setup flows."
+          description="Use saved cards for default payment selection, review handling and checkout."
         >
           <div className="grid gap-4 lg:grid-cols-2">
             {cards.map((card) => (

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ClerkProvider } from "@clerk/nextjs";
 import { Manrope, Sora } from "next/font/google";
+import { ToastProvider } from "@/components/shared/toast-provider";
 import { isClerkFrontendConfigured } from "@/lib/clerk-config";
 import { defaultMetadata } from "@/lib/metadata";
 import "./globals.css";
@@ -39,6 +40,7 @@ export default function RootLayout({
               Skip to main content
             </a>
             {children}
+            <ToastProvider />
           </ClerkProvider>
         ) : (
           <>
@@ -46,6 +48,7 @@ export default function RootLayout({
               Skip to main content
             </a>
             {children}
+            <ToastProvider />
           </>
         )}
       </body>

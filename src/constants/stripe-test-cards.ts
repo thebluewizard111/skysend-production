@@ -7,8 +7,8 @@ export const stripeTestCards: StripeTestCard[] = [
     brand: "Visa",
     last4: "4242",
     expiryLabel: "04/34",
-    behaviorLabel: "Payment succeeds",
-    description: "Generic success card for a standard saved-card UI preview.",
+    behaviorLabel: "Accepted",
+    description: "Primary Visa card profile for secure checkout.",
   },
   {
     id: "mastercard-4444",
@@ -16,7 +16,7 @@ export const stripeTestCards: StripeTestCard[] = [
     brand: "Mastercard",
     last4: "4444",
     expiryLabel: "06/35",
-    behaviorLabel: "Payment succeeds",
+    behaviorLabel: "Accepted",
     description: "Useful for showing multiple saved payment methods.",
   },
   {
@@ -25,7 +25,7 @@ export const stripeTestCards: StripeTestCard[] = [
     brand: "Visa",
     last4: "9995",
     expiryLabel: "08/34",
-    behaviorLabel: "Payment fails",
+    behaviorLabel: "Payment unavailable",
     description: "Reserved for payment review and recovery flows.",
   },
   {
@@ -35,6 +35,6 @@ export const stripeTestCards: StripeTestCard[] = [
     last4: "3184",
     expiryLabel: "10/35",
     behaviorLabel: "Requires authentication",
-    description: "Prepared for later 3D Secure and authentication challenge states.",
+    description: "Used when checkout requires extra cardholder authentication.",
   },
 ] as const;

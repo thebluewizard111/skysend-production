@@ -100,7 +100,7 @@ const supportingPoints = [
   },
   {
     title: "Why the parcel details matter",
-    body: "Packaging, size and contents help the system produce a restrained estimate and a drone recommendation that can later be replaced by more advanced logic.",
+    body: "Packaging, size and contents help the system produce a restrained estimate and a drone recommendation for dispatch.",
   },
   {
     title: "Why Pitesti is explicit",

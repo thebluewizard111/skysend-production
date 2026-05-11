@@ -28,7 +28,7 @@ const faqItems = [
   {
     question: "What happens if one address is outside the coverage area?",
     answer:
-      "The delivery does not move forward until both points are inside coverage. The interface returns a calm availability message instead of letting the order fail later in the flow.",
+      "The delivery does not move forward until both points are inside coverage. The interface returns a calm availability message before the order is confirmed.",
   },
   {
     question: "How does parcel estimation work?",
@@ -38,7 +38,7 @@ const faqItems = [
   {
     question: "What happens if a delivery fails?",
     answer:
-      "A failed order is surfaced as an operational state, not hidden. The client and operator can review the status, and the flow can later support retry, reschedule or manual follow-up.",
+      "A failed order is surfaced as an operational state, not hidden. The client and operator can review the status, retry payment where relevant, reschedule or arrange manual follow-up.",
   },
   {
     question: "How does payment work?",

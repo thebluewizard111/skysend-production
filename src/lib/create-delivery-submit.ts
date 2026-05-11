@@ -5,8 +5,15 @@ import type {
   CreateDeliveryPayload,
   CreateDeliverySubmitStatus,
 } from "@/types/create-delivery";
+import {
+  doesRecipientTokenMatchOrder,
+  ensureRecipientTrackingToken,
+} from "@/lib/recipient-tracking";
+import { storeRecentPlacesFromOrder } from "@/lib/saved-places";
 
 const createdOrderStoragePrefix = "skysend:create-delivery:order:";
+const recipientTrackingStoragePrefix = "skysend:recipient-tracking:token:";
+const orderStorageChangedEvent = "skysend:created-orders-changed";
 
 function createLocalOrderId(createdAt: string) {
   const timestamp = Math.abs(Date.parse(createdAt) % 90000) + 10000;
@@ -24,13 +31,85 @@ function getInitialOrderStatus(
   return payload.coverageStatus === "review" ? "pending_review" : "scheduled";
 }
 
+function getStorageTargets() {
+  if (typeof window === "undefined") {
+    return [];
+  }
+
+  return [window.sessionStorage, window.localStorage];
+}
+
+function writeCreatedDeliveryOrder(order: CreatedDeliveryOrder) {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  const orderWithToken = ensureRecipientTrackingToken(order);
+  const serializedOrder = JSON.stringify(orderWithToken);
+
+  getStorageTargets().forEach((storage) => {
+    storage.setItem(`${createdOrderStoragePrefix}${orderWithToken.id}`, serializedOrder);
+  });
+
+  if (orderWithToken.recipientTrackingToken) {
+    window.localStorage.setItem(
+      `${recipientTrackingStoragePrefix}${orderWithToken.recipientTrackingToken}`,
+      orderWithToken.id,
+    );
+  }
+
+  window.dispatchEvent(new Event(orderStorageChangedEvent));
+}
+
+function readCreatedDeliveryOrdersFromStorage(
+  storage: Storage,
+  target: Map<string, CreatedDeliveryOrder>,
+) {
+  for (let index = 0; index < storage.length; index += 1) {
+    const key = storage.key(index);
+
+    if (!key?.startsWith(createdOrderStoragePrefix)) {
+      continue;
+    }
+
+    const rawValue = storage.getItem(key);
+
+    if (!rawValue) {
+      continue;
+    }
+
+    try {
+      const order = ensureRecipientTrackingToken(
+        JSON.parse(rawValue) as CreatedDeliveryOrder,
+      );
+      target.set(order.id, order);
+    } catch {
+      continue;
+    }
+  }
+}
+
+export function subscribeCreatedDeliveryOrders(onStoreChange: () => void) {
+  if (typeof window === "undefined") {
+    return () => {};
+  }
+
+  window.addEventListener("storage", onStoreChange);
+  window.addEventListener(orderStorageChangedEvent, onStoreChange);
+
+  return () => {
+    window.removeEventListener("storage", onStoreChange);
+    window.removeEventListener(orderStorageChangedEvent, onStoreChange);
+  };
+}
+
 export async function submitCreateDeliveryMock(
   payload: CreateDeliveryPayload,
 ): Promise<CreatedDeliveryOrder> {
   await new Promise((resolve) => window.setTimeout(resolve, 450));
 
   const id = createLocalOrderId(payload.createdAt);
-  const createdOrder: CreatedDeliveryOrder = {
+  const createdOrder = ensureRecipientTrackingToken({
     id,
     status: getInitialOrderStatus(payload),
     paymentStatus: "unpaid",
@@ -42,12 +121,10 @@ export async function submitCreateDeliveryMock(
     completedAt: null,
     href: `/client/orders/${id}`,
     payload,
-  };
+  });
 
-  window.sessionStorage.setItem(
-    `${createdOrderStoragePrefix}${id}`,
-    JSON.stringify(createdOrder),
-  );
+  writeCreatedDeliveryOrder(createdOrder);
+  storeRecentPlacesFromOrder(createdOrder);
 
   return createdOrder;
 }
@@ -57,29 +134,11 @@ export function readCreatedDeliveryOrders(): CreatedDeliveryOrder[] {
     return [];
   }
 
-  const orders: CreatedDeliveryOrder[] = [];
+  const ordersById = new Map<string, CreatedDeliveryOrder>();
+  readCreatedDeliveryOrdersFromStorage(window.localStorage, ordersById);
+  readCreatedDeliveryOrdersFromStorage(window.sessionStorage, ordersById);
 
-  for (let index = 0; index < window.sessionStorage.length; index += 1) {
-    const key = window.sessionStorage.key(index);
-
-    if (!key?.startsWith(createdOrderStoragePrefix)) {
-      continue;
-    }
-
-    const rawValue = window.sessionStorage.getItem(key);
-
-    if (!rawValue) {
-      continue;
-    }
-
-    try {
-      orders.push(JSON.parse(rawValue) as CreatedDeliveryOrder);
-    } catch {
-      continue;
-    }
-  }
-
-  return orders.sort(
+  return [...ordersById.values()].sort(
     (left, right) =>
       Date.parse(right.payload.createdAt) - Date.parse(left.payload.createdAt),
   );
@@ -92,19 +151,51 @@ export function readCreatedDeliveryOrder(
     return null;
   }
 
-  const rawValue = window.sessionStorage.getItem(
-    `${createdOrderStoragePrefix}${orderId}`,
-  );
+  const storageKey = `${createdOrderStoragePrefix}${orderId}`;
+  const rawValue =
+    window.sessionStorage.getItem(storageKey) ??
+    window.localStorage.getItem(storageKey);
 
   if (!rawValue) {
     return null;
   }
 
   try {
-    return JSON.parse(rawValue) as CreatedDeliveryOrder;
+    return ensureRecipientTrackingToken(
+      JSON.parse(rawValue) as CreatedDeliveryOrder,
+    );
   } catch {
     return null;
   }
+}
+
+export function readCreatedDeliveryOrderByRecipientTrackingToken(
+  token: string,
+): CreatedDeliveryOrder | null {
+  if (typeof window === "undefined") {
+    return null;
+  }
+
+  const decodedToken = decodeURIComponent(token);
+  const indexedOrderId = window.localStorage.getItem(
+    `${recipientTrackingStoragePrefix}${decodedToken}`,
+  );
+  const indexedOrder = indexedOrderId
+    ? readCreatedDeliveryOrder(indexedOrderId)
+    : null;
+
+  if (
+    indexedOrder &&
+    doesRecipientTokenMatchOrder({ token: decodedToken, order: indexedOrder })
+  ) {
+    return indexedOrder;
+  }
+
+  const matchingOrder = readCreatedDeliveryOrders().find((order) =>
+    doesRecipientTokenMatchOrder({ token: decodedToken, order }),
+  );
+
+  return matchingOrder ?? null;
 }
 
 export function updateCreatedDeliveryOrderPayment({
@@ -133,10 +224,7 @@ export function updateCreatedDeliveryOrderPayment({
         : order.paidAt ?? null,
   };
 
-  window.sessionStorage.setItem(
-    `${createdOrderStoragePrefix}${orderId}`,
-    JSON.stringify(updatedOrder),
-  );
+  writeCreatedDeliveryOrder(updatedOrder);
 
   return updatedOrder;
 }
@@ -172,10 +260,7 @@ export function updateCreatedDeliveryOrderFulfillment({
         : order.completedAt ?? null),
   };
 
-  window.sessionStorage.setItem(
-    `${createdOrderStoragePrefix}${orderId}`,
-    JSON.stringify(updatedOrder),
-  );
+  writeCreatedDeliveryOrder(updatedOrder);
 
   return updatedOrder;
 }

@@ -17,5 +17,5 @@ export async function generateMetadata({ params }: PageProps) {
 export default async function RecipientTrackingPage({ params }: PageProps) {
   const { missionId } = await params;
 
-  return <RecipientMissionTrackingView missionId={missionId} />;
+  return <RecipientMissionTrackingView token={missionId} />;
 }

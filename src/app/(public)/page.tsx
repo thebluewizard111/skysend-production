@@ -102,7 +102,7 @@ export default function Home() {
 
             <Card className="rounded-[var(--ui-radius-panel)]">
               <CardHeader className="gap-3">
-                <Badge variant="outline">Tracking Preview</Badge>
+                <Badge variant="outline">Live Tracking</Badge>
                 <CardTitle className="text-2xl">
                   One order, one readable state.
                 </CardTitle>

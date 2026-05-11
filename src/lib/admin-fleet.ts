@@ -16,26 +16,39 @@ type FleetMockState = {
   maintenanceLabel: string;
 };
 
-const fleetMockState: Record<DroneClass, FleetMockState> = {
-  light_express: {
+const defaultFleetState: FleetMockState = {
+  availability: "available",
+  batteryPercent: 86,
+  maintenanceState: "clear",
+  maintenanceLabel: "Clear for active Pitesti mission",
+};
+
+const fleetMockState: Partial<Record<DroneClass, FleetMockState>> = {
+  light_swift: {
     availability: "charging",
     batteryPercent: 62,
     maintenanceState: "preflight_check",
     maintenanceLabel: "Charging before next compact dispatch",
   },
-  standard_courier: {
+  light_secure: {
+    availability: "available",
+    batteryPercent: 84,
+    maintenanceState: "routine_check",
+    maintenanceLabel: "Secure locker check completed",
+  },
+  medium_standard: {
     availability: "assigned",
     batteryPercent: 78,
     maintenanceState: "clear",
     maintenanceLabel: "Clear for active Pitesti mission",
   },
-  fragile_care: {
+  medium_stabilized: {
     availability: "available",
     batteryPercent: 91,
     maintenanceState: "routine_check",
     maintenanceLabel: "Ready, with sensor calibration checked this morning",
   },
-  long_range: {
+  medium_long_range: {
     availability: "offline",
     batteryPercent: 34,
     maintenanceState: "offline_hold",
@@ -46,6 +59,12 @@ const fleetMockState: Record<DroneClass, FleetMockState> = {
     batteryPercent: 48,
     maintenanceState: "service_hold",
     maintenanceLabel: "Payload frame check before heavy dispatch",
+  },
+  heavy_max: {
+    availability: "maintenance",
+    batteryPercent: 52,
+    maintenanceState: "service_hold",
+    maintenanceLabel: "Large locker service check in progress",
   },
 };
 
@@ -81,7 +100,7 @@ export function getAdminFleetStatusItems(): AdminFleetStatusItem[] {
   );
 
   return droneClasses.map((droneClass) => {
-    const state = fleetMockState[droneClass.id];
+    const state = fleetMockState[droneClass.id] ?? defaultFleetState;
     const activeTask = getActiveTask(droneClass.id, activeOrders);
 
     return {

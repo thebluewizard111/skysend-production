@@ -26,16 +26,31 @@ function getActorTone(actor: MissionActor) {
   return "info" as const;
 }
 
+function formatActor(actor: MissionActor) {
+  switch (actor) {
+    case "sender":
+      return "Sender";
+    case "recipient":
+      return "Recipient";
+    case "operator":
+      return "Operations";
+    case "admin":
+      return "SkySend";
+    default:
+      return "SkySend";
+  }
+}
+
 function MissionEventLogList({ events }: { events: MissionEvent[] }) {
   if (events.length === 0) {
     return (
       <div className="rounded-[calc(var(--radius)+0.375rem)] border border-border/80 bg-secondary/45 p-5">
         <div className="flex items-center gap-3">
           <Activity className="size-4 text-foreground" />
-          <p className="font-medium text-foreground">Waiting for mission events</p>
+          <p className="font-medium text-foreground">Waiting for delivery updates</p>
         </div>
         <p className="mt-3 text-sm leading-7 text-muted-foreground">
-          Events will appear here as dispatch, handoff and proof steps are recorded.
+          Updates will appear here as dispatch, pickup and delivery steps are recorded.
         </p>
       </div>
     );
@@ -60,7 +75,10 @@ function MissionEventLogList({ events }: { events: MissionEvent[] }) {
                 </p>
               </div>
             </div>
-            <StatusBadge label={event.actor} tone={getActorTone(event.actor)} />
+            <StatusBadge
+              label={formatActor(event.actor)}
+              tone={getActorTone(event.actor)}
+            />
           </div>
           <p className="mt-3 text-sm leading-6 text-muted-foreground">
             {event.description}
@@ -78,12 +96,12 @@ export function MissionEventLog() {
   return (
     <SectionCard
       eyebrow="Event Log"
-      title="Mission event log"
-      description="A live operational record for tracking, admin review and proof of delivery."
+      title="Delivery updates"
+      description="A clear record of the delivery as it moves through pickup and drop-off."
     >
       <details className="group rounded-[calc(var(--radius)+0.375rem)] border border-border/80 bg-secondary/30 p-4 md:hidden">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-medium text-foreground">
-          Latest mission events
+          Latest delivery updates
           <StatusBadge label={`${events.length} events`} tone="neutral" />
         </summary>
         <div className="mt-4">
@@ -91,10 +109,9 @@ export function MissionEventLog() {
         </div>
       </details>
 
-      <div className="hidden md:block">
+      <div className="hidden max-h-[36rem] overflow-y-auto pr-1 md:block">
         <MissionEventLogList events={events} />
       </div>
     </SectionCard>
   );
 }
-

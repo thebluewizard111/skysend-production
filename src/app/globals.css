@@ -353,6 +353,16 @@
 }
 
 @layer components {
+  @keyframes toast-progress {
+    from {
+      transform: scaleX(1);
+    }
+
+    to {
+      transform: scaleX(0);
+    }
+  }
+
   .map-surface .maplibregl-canvas {
     cursor: grab;
   }
@@ -390,6 +400,22 @@
   .map-surface .maplibregl-compact-show {
     background: color-mix(in srgb, var(--card) 88%, black);
     color: var(--muted-foreground);
+  }
+
+  .map-surface--premium::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 24% 24%, rgba(32, 231, 213, 0.1), transparent 24rem),
+      linear-gradient(90deg, rgba(5, 7, 10, 0.36), transparent 42%),
+      linear-gradient(180deg, rgba(5, 7, 10, 0.16), transparent 34%, rgba(5, 7, 10, 0.34));
+  }
+
+  .map-surface--premium .maplibregl-canvas {
+    filter: saturate(0.86) contrast(1.08) brightness(0.72);
   }
 
   .map-overlay-card {

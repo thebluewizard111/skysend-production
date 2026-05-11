@@ -22,7 +22,7 @@ export const metadata = createPageMetadata(
   "SkySend is currently available only inside the active Pitesti service area. Both pickup and drop-off must stay inside coverage before a delivery can be confirmed.",
 );
 
-const addressExamples: GeocodedAddress[] = [
+const addressCheckSources: GeocodedAddress[] = [
   {
     formattedAddress: "Piata Vasile Milea, Pitesti, Arges",
     location: {
@@ -55,7 +55,7 @@ const addressExamples: GeocodedAddress[] = [
   },
 ] as const;
 
-const addressChecks = addressExamples.map((address) => ({
+const addressChecks = addressCheckSources.map((address) => ({
   address,
   result: isGeocodedAddressEligible(address),
 }));
@@ -63,15 +63,15 @@ const addressChecks = addressExamples.map((address) => ({
 const coverageRules = [
   {
     title: "One active city",
-    body: "SkySend is live now only in Pitesti. The page shows the current service area as an operational boundary, not as a vague future plan.",
+    body: "SkySend is live now only in Pitesti. The page shows the current service area as a clear operational boundary.",
   },
   {
     title: "Both points must be inside coverage",
     body: "Pickup and drop-off are checked against the active zone before the delivery can move forward, so the route stays feasible from the start.",
   },
   {
-    title: "The model can grow later",
-    body: "The current page is city-specific for Pitesti, while the coverage logic is already structured to support additional cities or polygon-based zones later.",
+    title: "City-specific coverage",
+    body: "The current page is city-specific for Pitesti and keeps service eligibility easy to understand.",
   },
 ] as const;
 
@@ -192,8 +192,8 @@ export default function CoveragePage() {
       >
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1.05fr)_minmax(18rem,0.95fr)]">
           <SectionCard
-            title="Example address checks"
-            description="Example results show how the coverage logic guides the create-delivery flow."
+            title="Address checks"
+            description="Coverage results show how service eligibility guides the create-delivery flow."
           >
             <div className="grid gap-4">
               {addressChecks.map(({ address, result }) => {
@@ -269,9 +269,8 @@ export default function CoveragePage() {
               <h2 className="type-h2">Create a delivery only when the route fits the active zone.</h2>
               <p className="max-w-2xl text-sm leading-7 text-muted-foreground">
                 The current page is specific to Pitesti so coverage stays easy to
-                understand. The underlying structure is already prepared for future
-                cities, but the live product remains precise about where it works
-                today.
+                understand, while the live product remains precise about where it
+                works today.
               </p>
             </div>
 

@@ -133,7 +133,7 @@ export default function ContactPage() {
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1.05fr)_minmax(18rem,0.95fr)]">
           <SectionCard
             title="Contact form"
-            description="Prepared for a future support or email handler, while already reflecting the final product structure."
+            description="Send the essentials so the SkySend team can route the request quickly."
             footer={
               <div className="flex flex-wrap gap-3">
                 <AppButton type="submit" form="contact-form-fields" size="lg">
@@ -212,7 +212,7 @@ export default function ContactPage() {
                 {[
                   "Support questions can reference coverage, order flow or a delivery state.",
                   "Business inquiries can cover partnerships, integrations or local operations.",
-                  "The same structure can later connect to Resend or a server action without changing the page UX.",
+                  "Messages are organized around the context needed for a clear response.",
                 ].map((item) => (
                   <div
                     key={item}

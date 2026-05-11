@@ -5,10 +5,10 @@ export const siteConfig = {
   shortName: "SkySend",
   description:
     "Premium urban drone logistics platform for same-hour delivery, fleet visibility, and city-scale operations.",
-  url: "https://skysend.example",
+  url: "https://skysend.ro",
   themeColor: "#0f9bd7",
   backgroundColor: "#f4f7fb",
-  supportEmail: "ops@skysend.example",
+  supportEmail: "ops@skysend.ro",
 } as const;
 
 export const platformMetrics = [
@@ -20,7 +20,7 @@ export const platformMetrics = [
   {
     label: "Coverage Mode",
     value: "Pitesti only",
-    hint: "Current service area is limited to municipiul Pitesti, with a replaceable geo coverage model.",
+    hint: "Current service area is limited to municipiul Pitesti.",
   },
   {
     label: "Role Surfaces",
@@ -31,7 +31,7 @@ export const platformMetrics = [
 
 export const platformCapabilities = [
   "Role-based routing is already isolated behind dedicated dashboard entry points.",
-  "PWA metadata is scaffolded now so installability can be added without a structural rewrite.",
-  "Design tokens, constants, and types are centralized before feature growth starts.",
-  "Service availability is currently restricted to municipiul Pitesti, with fallback radius logic ready for a future polygon model.",
+  "PWA metadata supports a focused mobile delivery experience.",
+  "Design tokens, constants, and types keep the product interface consistent.",
+  "Service availability is currently restricted to municipiul Pitesti.",
 ] as const;

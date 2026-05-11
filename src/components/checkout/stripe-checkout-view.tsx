@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useUser } from "@clerk/nextjs";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -22,13 +23,14 @@ import { Card, CardContent } from "@/components/ui/card";
 import { droneClassLabels } from "@/constants/domain";
 import { activeHub } from "@/constants/hub";
 import { calculateDistanceKm } from "@/lib/mission-route";
-import { calculateMissionPricing } from "@/lib/pricing";
+import { calculateSkySendPricing, isValidPricingSnapshot } from "@/lib/pricing";
 import {
   readCreatedDeliveryOrder,
   updateCreatedDeliveryOrderPayment,
 } from "@/lib/create-delivery-submit";
+import { notifyPaymentConfirmed } from "@/lib/notification-events";
 import type { CreatedDeliveryOrder } from "@/types/create-delivery";
-import type { DeliveryUrgency } from "@/types/domain";
+import type { SkySendPricingResult } from "@/types/pricing";
 
 type StripeCheckoutViewProps = {
   orderId: string;
@@ -39,6 +41,23 @@ type CheckoutState =
   | { status: "loading"; message: string | null }
   | { status: "failed"; message: string };
 
+async function readCheckoutJson<T>(
+  response: Response,
+  fallbackMessage: string,
+): Promise<T> {
+  const responseText = await response.text();
+
+  if (!responseText) {
+    return {} as T;
+  }
+
+  try {
+    return JSON.parse(responseText) as T;
+  } catch {
+    throw new Error(fallbackMessage);
+  }
+}
+
 function formatCurrency(amountMinor: number, currency: string) {
   return new Intl.NumberFormat("ro-RO", {
     style: "currency",
@@ -47,30 +66,24 @@ function formatCurrency(amountMinor: number, currency: string) {
   }).format(amountMinor / 100);
 }
 
-function toPricingUrgency(
-  urgency: CreatedDeliveryOrder["payload"]["urgency"],
-): DeliveryUrgency {
-  return urgency === "scheduled" ? "standard" : urgency;
-}
-
-function parseWeightRangeMidpoint(range: string) {
-  const values = range
-    .replace(",", ".")
-    .match(/\d+(?:\.\d+)?/g)
-    ?.map(Number)
-    .filter((value) => Number.isFinite(value));
-
-  if (!values?.length) {
+function formatScheduledDateTime(value: string | null) {
+  if (!value) {
     return null;
   }
 
-  const min = values[0];
-  const max = values[1] ?? values[0];
+  const parsed = new Date(value);
 
-  return Math.round(((min + max) / 2) * 10) / 10;
+  if (Number.isNaN(parsed.getTime())) {
+    return null;
+  }
+
+  return new Intl.DateTimeFormat("ro-RO", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(parsed);
 }
 
-function getCheckoutPricing(order: CreatedDeliveryOrder) {
+function rebuildCheckoutPricing(order: CreatedDeliveryOrder): SkySendPricingResult {
   const hubToPickupKm = calculateDistanceKm(
     activeHub.address.location,
     order.payload.selectedPickupPoint.location,
@@ -80,18 +93,29 @@ function getCheckoutPricing(order: CreatedDeliveryOrder) {
     order.payload.selectedDropoffPoint.location,
   );
   const routeDistanceKm = hubToPickupKm + pickupToDropoffKm;
-  const pricing = calculateMissionPricing({
-    distanceKm: routeDistanceKm,
-    urgency: toPricingUrgency(order.payload.urgency),
-    droneClass: order.payload.recommendedDroneClass,
-    parcel: {
-      estimatedWeightKg: parseWeightRangeMidpoint(
-        order.payload.parcel.estimatedWeightRange,
-      ),
-    },
-  });
 
-  return pricing;
+  return calculateSkySendPricing({
+    pickupCoordinates: order.payload.selectedPickupPoint.location,
+    dropoffCoordinates: order.payload.selectedDropoffPoint.location,
+    distanceKm: routeDistanceKm,
+    selectedDroneId: order.payload.recommendedDroneClass,
+    dispatchTiming: order.payload.urgency,
+    scheduledAt: order.payload.scheduledAt,
+    weightKg: order.payload.parcel.weightKg,
+    dimensionsCm: {
+      lengthCm: order.payload.parcel.lengthCm,
+      widthCm: order.payload.parcel.widthCm,
+      heightCm: order.payload.parcel.heightCm,
+    },
+    fragilityLevel: order.payload.parcel.fragilityLevel,
+    routeComplexity: order.payload.coverageStatus === "review" ? "review" : "standard",
+  });
+}
+
+function getCheckoutPricing(order: CreatedDeliveryOrder): SkySendPricingResult {
+  return isValidPricingSnapshot(order.payload.pricingSnapshot)
+    ? order.payload.pricingSnapshot
+    : rebuildCheckoutPricing(order);
 }
 
 function ExpiredCheckoutState({ orderId }: { orderId: string }) {
@@ -126,6 +150,7 @@ function ExpiredCheckoutState({ orderId }: { orderId: string }) {
 export function StripeCheckoutView({ orderId }: StripeCheckoutViewProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { user } = useUser();
   const [order, setOrder] = useState<CreatedDeliveryOrder | null>(null);
   const [hasLoadedOrder, setHasLoadedOrder] = useState(false);
   const [checkoutState, setCheckoutState] = useState<CheckoutState>({
@@ -135,6 +160,11 @@ export function StripeCheckoutView({ orderId }: StripeCheckoutViewProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [paymentMessage, setPaymentMessage] = useState<string | null>(null);
   const pricing = useMemo(() => (order ? getCheckoutPricing(order) : null), [order]);
+  const dispatchLabel = order
+    ? order.payload.urgency === "scheduled"
+      ? `Scheduled for ${formatScheduledDateTime(order.payload.scheduledAt) ?? "selected window"}`
+      : `${order.payload.urgency === "priority" ? "Priority" : "Standard"} dispatch`
+    : null;
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
@@ -160,7 +190,7 @@ export function StripeCheckoutView({ orderId }: StripeCheckoutViewProps) {
       if (!sessionId) {
         setCheckoutState({
           status: "failed",
-      message: "Secure checkout returned without a session id.",
+          message: "Secure checkout returned without a session id.",
         });
         return;
       }
@@ -174,21 +204,28 @@ export function StripeCheckoutView({ orderId }: StripeCheckoutViewProps) {
         const response = await fetch(
           `/api/stripe/checkout-session?sessionId=${encodeURIComponent(sessionId)}`,
         );
-        const result = (await response.json()) as {
+        const result = await readCheckoutJson<{
           paymentStatus?: string;
           paymentIntentId?: string | null;
           error?: string;
-        };
+        }>(
+          response,
+          "Secure checkout could not be verified. Please retry.",
+        );
 
         if (!response.ok || result.paymentStatus !== "paid") {
           throw new Error(result.error ?? "Stripe payment was not confirmed.");
         }
 
         if (!disposed) {
-          updateCreatedDeliveryOrderPayment({
+          const paidOrder = updateCreatedDeliveryOrderPayment({
             orderId: checkoutOrder.id,
             paymentStatus: "paid",
             stripePaymentIntentId: result.paymentIntentId ?? sessionId,
+          });
+          notifyPaymentConfirmed(paidOrder ?? checkoutOrder, {
+            userId: user?.id ?? null,
+            email: user?.primaryEmailAddress?.emailAddress ?? null,
           });
           router.replace(`${checkoutOrder.href}?brief=1`);
         }
@@ -214,7 +251,7 @@ export function StripeCheckoutView({ orderId }: StripeCheckoutViewProps) {
     return () => {
       disposed = true;
     };
-  }, [order, router, searchParams]);
+  }, [order, router, searchParams, user]);
 
   if (!hasLoadedOrder) {
     return (
@@ -256,15 +293,17 @@ export function StripeCheckoutView({ orderId }: StripeCheckoutViewProps) {
         },
         body: JSON.stringify({
           orderId: order.id,
-          amountMinor: pricing.total.amountMinor,
-          currency: pricing.total.currency,
+          pricingSnapshot: pricing,
           description: `SkySend delivery ${order.id}`,
         }),
       });
-      const result = (await response.json()) as {
+      const result = await readCheckoutJson<{
         url?: string;
         error?: string;
-      };
+      }>(
+        response,
+        "Secure checkout could not be opened. Please retry.",
+      );
 
       if (!response.ok || !result.url) {
         throw new Error(result.error ?? "Secure checkout could not be opened.");
@@ -356,10 +395,10 @@ export function StripeCheckoutView({ orderId }: StripeCheckoutViewProps) {
               <div className="rounded-[var(--radius)] border border-border/80 bg-background p-4">
                 <div className="flex items-center gap-2 text-sm font-medium text-foreground">
                   <Route className="size-4" />
-                  Distance
+                  Dispatch
                 </div>
                 <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                  {pricing.distanceKm.toFixed(2)} km
+                  {dispatchLabel}
                 </p>
               </div>
               <div className="rounded-[var(--radius)] border border-border/80 bg-background p-4">

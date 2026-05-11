@@ -19,7 +19,7 @@ export function OrderRouteMapPreview({
   return (
     <LazyMapContainer
       className="min-h-[20rem]"
-      ariaLabel="Order route preview"
+      ariaLabel="Order route map"
       center={getMapCenter(pickup, dropoff)}
       zoom={13.2}
       interactive={false}
@@ -41,7 +41,7 @@ export function OrderRouteMapPreview({
       ]}
       overlayContent={
         <div className="map-overlay-card max-w-sm">
-          <p className="type-caption">Route preview</p>
+          <p className="type-caption">Route map</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <StatusBadge label="Pickup visible" tone="info" />
             <StatusBadge label="Drop-off visible" tone="success" />

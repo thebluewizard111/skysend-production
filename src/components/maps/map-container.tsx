@@ -291,7 +291,8 @@ export const MapContainer = memo(function MapContainer({
   const [error, setError] = useState<string | null>(null);
   const [isInitializing, setIsInitializing] = useState(true);
   const [diagnostics, setDiagnostics] = useState<MapDiagnostics>(initialDiagnostics);
-  const shouldShowDiagnostics = process.env.NODE_ENV === "development";
+  const shouldShowDiagnostics =
+    process.env.NEXT_PUBLIC_SHOW_MAP_DIAGNOSTICS === "true";
 
   useEffect(() => {
     clickHandlerRef.current = onPointSelect;
@@ -376,7 +377,7 @@ export const MapContainer = memo(function MapContainer({
           attributionControl: false,
           dragRotate: false,
           pitchWithRotate: false,
-          cooperativeGestures: true,
+          cooperativeGestures: false,
         });
 
         mapRef.current = map;
@@ -634,7 +635,7 @@ export const MapContainer = memo(function MapContainer({
       <p id={descriptionId} className="sr-only">
         {onPointSelect && interactive
           ? `Interactive map. Use map controls or click to select the ${selectionMode} point.`
-          : "Map preview with coverage and service markers."}
+          : "Map with coverage and service markers."}
       </p>
 
       {overlayContent ? (

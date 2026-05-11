@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { getStripeServer } from "@/lib/stripe/server";
+import { isValidPricingSnapshot } from "@/lib/pricing";
+import type { SkySendPricingResult } from "@/types/pricing";
 
 type CheckoutSessionRequestBody = {
   orderId?: string;
-  amountMinor?: number;
-  currency?: "RON";
   description?: string;
+  pricingSnapshot?: SkySendPricingResult;
 };
 
 export async function POST(request: Request) {
@@ -20,12 +21,14 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!body.orderId || !body.amountMinor || body.amountMinor < 100) {
+  if (!body.orderId || !isValidPricingSnapshot(body.pricingSnapshot)) {
     return NextResponse.json(
-      { error: "Order amount is not valid for checkout." },
+      { error: "Order pricing is not valid for checkout." },
       { status: 400 },
     );
   }
+  const amountMinor = body.pricingSnapshot.total.amountMinor;
+  const currency = body.pricingSnapshot.total.currency;
 
   const origin = request.headers.get("origin") ?? new URL(request.url).origin;
 
@@ -45,8 +48,8 @@ export async function POST(request: Request) {
         {
           quantity: 1,
           price_data: {
-            currency: (body.currency ?? "RON").toLowerCase(),
-            unit_amount: body.amountMinor,
+            currency: currency.toLowerCase(),
+            unit_amount: amountMinor,
             product_data: {
               name: `SkySend delivery ${body.orderId}`,
               description: body.description ?? "Pitesti drone delivery mission",

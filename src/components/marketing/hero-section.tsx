@@ -96,7 +96,7 @@ export function HeroSection() {
         <CardContent className="flex h-full flex-col gap-5 p-5 sm:p-6">
           <div className="flex items-start justify-between gap-4">
             <div className="space-y-2">
-              <p className="type-caption">Operations Preview</p>
+              <p className="type-caption">Operations View</p>
               <h2 className="font-heading text-2xl tracking-tight text-foreground">
                 Controlled city routing.
               </h2>

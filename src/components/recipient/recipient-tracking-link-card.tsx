@@ -8,12 +8,18 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { getRecipientTrackingPath } from "@/lib/recipient-tracking";
 
 type RecipientTrackingLinkCardProps = {
-  orderId: string;
   missionId?: string | null;
+  token?: string | null;
   compact?: boolean;
 };
 
 function getAbsoluteRecipientLink(path: string) {
+  const configuredBaseUrl = process.env.NEXT_PUBLIC_APP_URL;
+
+  if (configuredBaseUrl) {
+    return new URL(path, configuredBaseUrl).toString();
+  }
+
   if (typeof window === "undefined") {
     return path;
   }
@@ -22,17 +28,23 @@ function getAbsoluteRecipientLink(path: string) {
 }
 
 export function RecipientTrackingLinkCard({
-  orderId,
   missionId,
+  token,
   compact = false,
 }: RecipientTrackingLinkCardProps) {
   const [copied, setCopied] = useState(false);
-  const recipientPath = getRecipientTrackingPath({ missionId, orderId });
+  const recipientPath = getRecipientTrackingPath({ token });
   const linkLabel = missionId
     ? "Recipient link attached to live mission"
-    : "Recipient link reserved for this order";
+    : token
+      ? "Recipient link reserved for this order"
+      : "Recipient tracking becomes available after order confirmation";
 
   const handleCopy = async () => {
+    if (!token) {
+      return;
+    }
+
     const absoluteLink = getAbsoluteRecipientLink(recipientPath);
 
     await navigator.clipboard.writeText(absoluteLink);
@@ -70,22 +82,36 @@ export function RecipientTrackingLinkCard({
             variant="outline"
             size={compact ? "default" : "lg"}
             onClick={handleCopy}
+            disabled={!token}
             className="w-full"
           >
             {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
             {copied ? "Copied" : "Copy recipient link"}
           </AppButton>
-          <AppButton
-            asChild
-            variant="secondary"
-            size={compact ? "default" : "lg"}
-            className="w-full"
-          >
-            <Link href={recipientPath}>
+          {token ? (
+            <AppButton
+              asChild
+              variant="secondary"
+              size={compact ? "default" : "lg"}
+              className="w-full"
+            >
+              <Link href={recipientPath}>
+                <ExternalLink className="size-4" />
+                Open recipient view
+              </Link>
+            </AppButton>
+          ) : (
+            <AppButton
+              type="button"
+              variant="secondary"
+              size={compact ? "default" : "lg"}
+              disabled
+              className="w-full"
+            >
               <ExternalLink className="size-4" />
               Open recipient view
-            </Link>
-          </AppButton>
+            </AppButton>
+          )}
         </div>
       </div>
     </div>

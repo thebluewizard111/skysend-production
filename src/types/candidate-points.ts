@@ -4,7 +4,11 @@ export type CandidatePointType =
   | "curbside"
   | "entrance"
   | "parking"
-  | "public_point";
+  | "public_point"
+  | "building_side"
+  | "street_side"
+  | "storefront"
+  | "access";
 
 export type CandidatePointEligibilityState =
   | "eligible"
@@ -22,8 +26,15 @@ export type CandidatePoint = {
   point: GeoPoint;
   type: CandidatePointType;
   description: string;
+  reason?: string;
+  source?: "geoapify_places" | "geoapify_details" | "osm_overpass" | "inferred";
+  confidence?: "high" | "medium" | "low";
   suitabilityScore: number;
   eligibilityState: CandidatePointEligibilityState;
+  eligibility?: {
+    state: CandidatePointEligibilityState;
+    message: string;
+  };
   smartScore: number;
   distanceFromOriginMeters: number;
   recommendationState: CandidatePointRecommendationState;

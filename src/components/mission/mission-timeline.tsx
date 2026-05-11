@@ -5,6 +5,7 @@ import { SectionCard } from "@/components/shared/section-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { missionStatusLabels } from "@/constants/mission";
 import { useMissionRuntime } from "@/hooks/use-mission-runtime";
+import { cn } from "@/lib/utils";
 import type { MissionStatus } from "@/types/mission";
 
 type TimelineStepState = "completed" | "current" | "upcoming";
@@ -19,26 +20,26 @@ type TimelineStep = {
 const timelineSteps: TimelineStep[] = [
   {
     key: "mission_created",
-    label: "Mission created",
-    description: "The confirmed order is attached to a live SkySend mission.",
+    label: "Order placed",
+    description: "SkySend is preparing dispatch.",
     statuses: ["mission_created"],
   },
   {
     key: "preflight",
-    label: "Pre-flight checks",
-    description: "Drone, locker and route readiness are checked before dispatch.",
+    label: "Preparing drone",
+    description: "Drone, locker and route readiness are checked.",
     statuses: ["preflight_checks"],
   },
   {
     key: "dispatch",
-    label: "Drone dispatched",
-    description: "The drone leaves SkySend Pitesti Hub toward pickup.",
+    label: "Drone leaving hub",
+    description: "The drone leaves SkySend Pitești Hub toward pickup.",
     statuses: ["drone_dispatched", "en_route_to_pickup"],
   },
   {
     key: "pickup_handoff",
-    label: "Pickup handoff",
-    description: "Sender position, PIN, locker descent and parcel loading.",
+    label: "Pickup",
+    description: "Sender confirms the drone, uses the locker PIN and loads the parcel.",
     statuses: [
       "arrived_at_pickup",
       "awaiting_sender_position_confirmation",
@@ -53,19 +54,19 @@ const timelineSteps: TimelineStep[] = [
   {
     key: "parcel_secured",
     label: "Parcel secured",
-    description: "Payload verification is complete and the parcel is secured.",
+    description: "The parcel is secured inside the locker.",
     statuses: ["parcel_secured"],
   },
   {
     key: "in_transit",
-    label: "In transit",
+    label: "Flying to recipient",
     description: "The drone is flying toward the recipient drop-off point.",
     statuses: ["en_route_to_dropoff"],
   },
   {
     key: "dropoff_handoff",
-    label: "Drop-off handoff",
-    description: "Recipient position, PIN, locker descent and parcel collection.",
+    label: "Drop-off",
+    description: "Recipient confirms the drone, uses the locker PIN and collects the parcel.",
     statuses: [
       "arrived_at_dropoff",
       "awaiting_recipient_position_confirmation",
@@ -79,7 +80,7 @@ const timelineSteps: TimelineStep[] = [
   {
     key: "delivered",
     label: "Delivered",
-    description: "Delivery completion, proof generation and mission closeout.",
+    description: "Delivery details are saved to the order.",
     statuses: ["delivery_completed", "proof_generated", "mission_closed"],
   },
 ];
@@ -147,8 +148,8 @@ export function MissionTimeline() {
   return (
     <SectionCard
       eyebrow="Timeline"
-      title="Mission timeline"
-      description="The mission advances through the main operational phases from creation to proof."
+      title="Delivery timeline"
+      description="Follow the main steps from order placement to delivery."
     >
       <div className="grid gap-3">
         {timelineSteps.map((step, index) => {
@@ -158,9 +159,21 @@ export function MissionTimeline() {
           return (
             <div
               key={step.key}
-              className="grid gap-3 rounded-[calc(var(--radius)+0.375rem)] border border-border/80 bg-secondary/45 p-4 sm:grid-cols-[auto_minmax(0,1fr)_auto]"
+              className={cn(
+                "grid gap-3 rounded-[calc(var(--radius)+0.375rem)] border bg-secondary/45 p-4 transition-colors sm:grid-cols-[auto_minmax(0,1fr)_auto]",
+                isCurrent
+                  ? "border-accent/60 bg-accent/10"
+                  : "border-border/80",
+              )}
             >
-              <span className="flex size-9 items-center justify-center rounded-full border border-border bg-background text-foreground">
+              <span
+                className={cn(
+                  "flex size-9 items-center justify-center rounded-full border bg-background text-foreground",
+                  isCurrent
+                    ? "border-accent/70 text-accent motion-safe:animate-pulse"
+                    : "border-border",
+                )}
+              >
                 {getStepIcon(state)}
               </span>
               <div>
@@ -195,4 +208,3 @@ export function MissionTimeline() {
     </SectionCard>
   );
 }
-

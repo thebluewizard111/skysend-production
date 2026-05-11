@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import {
   AlertCircle,
   MapPin,
@@ -11,11 +11,15 @@ import { SectionCard } from "@/components/shared/section-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import {
   missionStatusDescriptions,
-  missionStatusLabels,
 } from "@/constants/mission";
 import { useMissionRuntime } from "@/hooks/use-mission-runtime";
+import { useRecipientTrackingOrder } from "@/hooks/use-recipient-tracking-order";
 import { getMarkerDrivenViewport, getServiceAreaMapOverlay } from "@/lib/map";
-import { doesRecipientTokenMatchMission } from "@/lib/recipient-tracking";
+import {
+  doesRecipientTokenMatchMission,
+  getPublicRecipientStatusLabel,
+} from "@/lib/recipient-tracking";
+import type { CreatedDeliveryOrder } from "@/types/create-delivery";
 import type { MapLineDefinition, MapMarkerDefinition } from "@/types/map";
 import type { GeoPoint } from "@/types/service-area";
 import type {
@@ -26,7 +30,7 @@ import type {
 } from "@/types/mission";
 
 type RecipientMissionTrackingViewProps = {
-  missionId: string;
+  token: string;
 };
 
 const dropoffReachedStatuses: MissionStatus[] = [
@@ -132,7 +136,7 @@ function formatEta(seconds: number | null) {
   return `About ${Math.ceil(seconds / 60)} min`;
 }
 
-function InvalidRecipientLink({ missionId }: { missionId: string }) {
+function InvalidRecipientLink() {
   return (
     <section className="app-container py-8 md:py-12">
       <div className="mx-auto max-w-2xl">
@@ -147,11 +151,11 @@ function InvalidRecipientLink({ missionId }: { missionId: string }) {
                 <AlertCircle className="size-4 text-foreground" />
               </span>
               <div>
-                <p className="font-medium text-foreground">Mission not found</p>
+                <p className="font-medium text-foreground">Delivery link unavailable</p>
                 <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                  Reference {missionId} could not be matched to a live SkySend
-                  delivery. Ask the sender for a fresh recipient tracking link if
-                  the delivery is still active.
+                  This delivery link may have expired or is no longer active. Ask
+                  the sender for a fresh recipient tracking link if the delivery
+                  is still active.
                 </p>
               </div>
             </div>
@@ -163,8 +167,9 @@ function InvalidRecipientLink({ missionId }: { missionId: string }) {
 }
 
 export function RecipientMissionTrackingView({
-  missionId,
+  token,
 }: RecipientMissionTrackingViewProps) {
+  const order = useRecipientTrackingOrder(token);
   const {
     currentMission,
     currentStatus,
@@ -172,32 +177,72 @@ export function RecipientMissionTrackingView({
     segmentProgress,
     dronePosition,
     droneTelemetry,
+    isMissionRunning,
+    createMissionFromOrder,
+    startMission,
   } = useMissionRuntime();
 
-  if (
-    !currentMission ||
-    !doesRecipientTokenMatchMission({
-      token: missionId,
-      mission: currentMission,
-    })
-  ) {
-    return <InvalidRecipientLink missionId={missionId} />;
+  const missionMatchesToken =
+    currentMission && order
+      ? doesRecipientTokenMatchMission({
+          token,
+          mission: currentMission,
+          order,
+        })
+      : false;
+
+  useEffect(() => {
+    if (
+      !order ||
+      order.paymentStatus !== "paid" ||
+      order.fulfillmentStatus === "canceled"
+    ) {
+      return;
+    }
+
+    if (currentMission?.sourceOrderId === order.id) {
+      return;
+    }
+
+    createMissionFromOrder(order);
+  }, [createMissionFromOrder, currentMission?.sourceOrderId, order]);
+
+  useEffect(() => {
+    if (
+      !order ||
+      order.paymentStatus !== "paid" ||
+      order.fulfillmentStatus === "canceled" ||
+      !currentMission ||
+      currentMission.sourceOrderId !== order.id ||
+      isMissionRunning ||
+      currentStatus === "mission_closed"
+    ) {
+      return;
+    }
+
+    startMission();
+  }, [currentMission, currentStatus, isMissionRunning, order, startMission]);
+
+  if (!order) {
+    return <InvalidRecipientLink />;
   }
 
   return (
     <ActiveRecipientMissionView
-      mission={currentMission}
-      currentStatus={currentStatus}
-      activeSegment={activeSegment}
-      segmentProgress={segmentProgress}
-      dronePosition={dronePosition}
-      droneTelemetry={droneTelemetry}
+      order={order}
+      mission={missionMatchesToken ? currentMission : null}
+      currentStatus={missionMatchesToken ? currentStatus : null}
+      activeSegment={missionMatchesToken ? activeSegment : null}
+      segmentProgress={missionMatchesToken ? segmentProgress : 0}
+      dronePosition={missionMatchesToken ? dronePosition : null}
+      droneTelemetry={missionMatchesToken ? droneTelemetry : null}
     />
   );
 }
 
 type ActiveRecipientMissionViewProps = {
-  mission: Mission;
+  order: CreatedDeliveryOrder;
+  mission: Mission | null;
   currentStatus: MissionStatus | null;
   activeSegment: MissionSegment | null;
   segmentProgress: number;
@@ -206,6 +251,7 @@ type ActiveRecipientMissionViewProps = {
 };
 
 function ActiveRecipientMissionView({
+  order,
   mission,
   currentStatus,
   activeSegment,
@@ -213,20 +259,30 @@ function ActiveRecipientMissionView({
   dronePosition,
   droneTelemetry,
 }: ActiveRecipientMissionViewProps) {
-  const dropoffPoint = mission.dropoff.location;
-  const liveDronePoint = dronePosition ?? mission.hub.address.location;
+  const dropoffPoint = mission?.dropoff.location ?? order.payload.selectedDropoffPoint.location;
+  const liveDronePoint = dronePosition ?? mission?.hub.address.location ?? order.payload.pickupAddress.location;
+  const isOrderCancelled = order.fulfillmentStatus === "canceled";
+  const publicStatusLabel = isOrderCancelled
+    ? "Order cancelled"
+    : getPublicRecipientStatusLabel(currentStatus);
   const etaSeconds = getRemainingDropoffSeconds({
     currentStatus,
     activeSegment,
     segmentProgress,
-    missionSegments: mission.segments,
+    missionSegments: mission?.segments ?? [],
   });
+  const etaLabel =
+    isOrderCancelled
+      ? "Cancelled"
+      : mission || currentStatus
+      ? formatEta(etaSeconds)
+      : `${order.payload.estimatedEta.minMinutes}-${order.payload.estimatedEta.maxMinutes} min`;
   const markers = useMemo<readonly MapMarkerDefinition[]>(
     () => [
       {
         id: "recipient-dropoff",
         point: dropoffPoint,
-        label: mission.dropoff.label,
+        label: mission?.dropoff.label ?? order.payload.selectedDropoffPoint.label,
         description: "Approved recipient drop-off point",
         tone: "destructive",
         emphasized: true,
@@ -243,7 +299,8 @@ function ActiveRecipientMissionView({
       },
     ],
     [
-      mission.dropoff.label,
+      mission?.dropoff.label,
+      order.payload.selectedDropoffPoint.label,
       dropoffPoint,
       droneTelemetry?.headingDegrees,
       liveDronePoint,
@@ -271,10 +328,14 @@ function ActiveRecipientMissionView({
           <div className="flex flex-wrap gap-2">
             <StatusBadge label="Recipient tracking" tone="info" />
             <StatusBadge
-              label={
-                currentStatus ? missionStatusLabels[currentStatus] : "Preparing"
+              label={publicStatusLabel}
+              tone={
+                isOrderCancelled
+                  ? "warning"
+                  : currentStatus === "mission_closed"
+                    ? "success"
+                    : "neutral"
               }
-              tone={currentStatus === "mission_closed" ? "success" : "neutral"}
             />
           </div>
           <h1 className="mt-4 font-heading text-2xl tracking-tight text-foreground md:text-4xl">
@@ -287,7 +348,7 @@ function ActiveRecipientMissionView({
         <div className="grid gap-2 rounded-[calc(var(--radius)+0.375rem)] border border-border/80 bg-secondary/45 p-4 md:min-w-52">
           <p className="text-sm text-muted-foreground">ETA to drop-off</p>
           <p className="text-2xl font-semibold tracking-tight text-foreground">
-            {formatEta(etaSeconds)}
+            {etaLabel}
           </p>
         </div>
       </div>
@@ -296,13 +357,13 @@ function ActiveRecipientMissionView({
         <div className="grid gap-4">
           <SectionCard
             eyebrow="Status"
-            title={
-              currentStatus ? missionStatusLabels[currentStatus] : "Mission preparing"
-            }
+            title={publicStatusLabel}
             description={
               currentStatus
                 ? missionStatusDescriptions[currentStatus]
-                : "Mission status will appear here when tracking starts."
+                : isOrderCancelled
+                  ? "This delivery was cancelled before dispatch."
+                : "The delivery is being prepared for public recipient tracking."
             }
           >
             <div className="grid gap-3">
@@ -312,13 +373,21 @@ function ActiveRecipientMissionView({
                   Drop-off point
                 </div>
                 <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                  {mission.dropoff.label}
-                  {mission.dropoff.address?.formattedAddress ? (
+                  {mission?.dropoff.label ?? order.payload.selectedDropoffPoint.label}
+                  {order.payload.dropoffAddress.formattedAddress ? (
                     <>
                       <br />
-                      {mission.dropoff.address.formattedAddress}
+                      {order.payload.dropoffAddress.formattedAddress}
                     </>
                   ) : null}
+                </p>
+              </div>
+
+              <div className="rounded-[var(--radius)] border border-border/80 bg-secondary/45 p-4">
+                <p className="font-medium text-foreground">Route context</p>
+                <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                  {order.payload.selectedPickupPoint.label} to{" "}
+                  {order.payload.selectedDropoffPoint.label}
                 </p>
               </div>
 
@@ -327,19 +396,19 @@ function ActiveRecipientMissionView({
                 <div className="mt-3 grid gap-2 text-sm leading-6 text-muted-foreground">
                   <p>Move to the selected drop-off point when the drone is nearby.</p>
                   <p>Confirm only if the drone is above the correct point.</p>
-                  <p>The locker opens only after PIN verification.</p>
+                  <p>The locker opens only after the PIN is entered on the keypad.</p>
                 </div>
               </div>
             </div>
           </SectionCard>
 
-          <RecipientActionPanel />
+          {mission ? <RecipientActionPanel /> : null}
         </div>
 
         <div className="grid gap-4">
           <SectionCard
             eyebrow="Map"
-            title="Drop-off preview"
+            title="Drop-off point"
             description="Only the drop-off point and live drone position are shown."
           >
             <LazyMapContainer
@@ -356,7 +425,7 @@ function ActiveRecipientMissionView({
                 <div className="map-overlay-card max-w-xs">
                   <p className="type-caption">Drop-off tracking</p>
                   <div className="mt-3 flex flex-wrap gap-2">
-                    <StatusBadge label={formatEta(etaSeconds)} tone="info" />
+                    <StatusBadge label={etaLabel} tone="info" />
                   </div>
                 </div>
               }

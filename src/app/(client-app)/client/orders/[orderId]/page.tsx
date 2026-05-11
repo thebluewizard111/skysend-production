@@ -4,6 +4,9 @@ import { LiveMissionTrackingView } from "@/components/delivery/live-mission-trac
 import { droneClassLabels } from "@/constants/domain";
 import { createPageMetadata } from "@/lib/metadata";
 import { getClientOrderDetail } from "@/lib/client-orders";
+import { activeHub } from "@/constants/hub";
+import { calculateDistanceKm } from "@/lib/mission-route";
+import { calculateSkySendPricing } from "@/lib/pricing";
 import {
   formatDeliveryUrgency,
   formatOrderStatus,
@@ -33,7 +36,26 @@ function isDroneClass(value?: string | null): value is DroneClass {
 function toRuntimeOrder(order: ClientOrderDetail): CreatedDeliveryOrder {
   const droneClass = isDroneClass(order.recommendedDroneClass?.id)
     ? order.recommendedDroneClass.id
-    : "standard_courier";
+    : "medium_standard";
+  const routeDistanceKm =
+    calculateDistanceKm(activeHub.address.location, order.pickupCoordinates) +
+    calculateDistanceKm(order.pickupCoordinates, order.dropoffCoordinates);
+  const pricingSnapshot = calculateSkySendPricing({
+    pickupCoordinates: order.pickupCoordinates,
+    dropoffCoordinates: order.dropoffCoordinates,
+    distanceKm: routeDistanceKm,
+    selectedDroneId: droneClass,
+    dispatchTiming: order.urgency,
+    scheduledAt: null,
+    weightKg: 2.4,
+    dimensionsCm: {
+      lengthCm: 34,
+      widthCm: 24,
+      heightCm: 16,
+    },
+    fragilityLevel: "moderate",
+    routeComplexity: "standard",
+  });
 
   return {
     id: order.id,
@@ -88,14 +110,24 @@ function toRuntimeOrder(order: ClientOrderDetail): CreatedDeliveryOrder {
         packaging: "boxed",
         approximateSize: "medium",
         contentDescription: order.parcelSummary ?? "SkySend parcel",
+        weightKg: 2.4,
+        lengthCm: 34,
+        widthCm: 24,
+        heightCm: 16,
+        fragilityLevel: "moderate",
+        recommendedDroneClass: droneClass,
+        valueSource: "manual",
+        assistantResult: null,
         estimatedWeightRange: "1-3 kg",
       },
       urgency: order.urgency,
+      scheduledAt: null,
       recommendedDroneClass: droneClass,
       estimatedPrice: {
-        amountMinor: 0,
+        amountMinor: pricingSnapshot.total.amountMinor,
         currency: "RON",
       },
+      pricingSnapshot,
       estimatedEcoMetrics: {
         estimatedCo2SavedGrams: 0,
         estimatedRoadDistanceSavedKm: 0,

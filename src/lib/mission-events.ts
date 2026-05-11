@@ -1,4 +1,3 @@
-import { activeHub } from "@/constants/hub";
 import {
   missionActionLabels,
   missionStatusDescriptions,
@@ -51,39 +50,33 @@ const statusEventCopy: Partial<
   Record<MissionStatus, Pick<MissionEvent, "title" | "description" | "actor">>
 > = {
   mission_created: {
-    title: "Mission created",
-    description:
-      "The confirmed order was converted into an operational drone mission.",
+    title: "Order placed",
+    description: "SkySend is preparing the drone for dispatch.",
     actor: "system",
   },
   preflight_checks: {
-    title: "Preflight checks completed",
-    description:
-      "Aircraft readiness, locker state and route constraints passed operational checks.",
+    title: "Drone assigned",
+    description: "Battery, route and locker checks are ready.",
     actor: "system",
   },
   drone_dispatched: {
-    title: `Drone dispatched from ${activeHub.name}`,
-    description:
-      "The assigned drone departed the active SkySend hub and is proceeding to pickup.",
+    title: "Drone leaving SkySend Pitești Hub",
+    description: "The drone is heading to the pickup meeting point.",
     actor: "operator",
   },
   en_route_to_pickup: {
-    title: "Drone en route to pickup",
-    description:
-      "The drone is flying from the hub toward the sender pickup point.",
+    title: "Drone heading to pickup",
+    description: "The drone is flying toward the sender.",
     actor: "system",
   },
   arrived_at_pickup: {
-    title: "Arrived at pickup",
-    description:
-      "The drone reached the pickup area and is waiting for sender handoff clearance.",
+    title: "Drone arrived at pickup",
+    description: "The drone is above the pickup point.",
     actor: "system",
   },
   pickup_safety_check: {
-    title: "Pickup safety check completed",
-    description:
-      "The pickup zone was cleared for locker descent and parcel handoff.",
+    title: "Pickup area checked",
+    description: "The area is clear for lowering the locker.",
     actor: "system",
   },
   locker_descending_pickup: {
@@ -92,39 +85,33 @@ const statusEventCopy: Partial<
     actor: "system",
   },
   locker_ascending_pickup: {
-    title: "Locker secured after pickup",
-    description:
-      "The loaded locker returned to its secured flight position.",
+    title: "Locker secured",
+    description: "The locker returned to its flight position.",
     actor: "system",
   },
   payload_verification: {
-    title: "Payload verified",
-    description:
-      "The mission verified parcel presence and payload constraints.",
+    title: "Parcel checked",
+    description: "SkySend confirmed the parcel is safe for flight.",
     actor: "system",
   },
   parcel_secured: {
-    title: "Drone departed to recipient",
-    description:
-      "The parcel is secured and the drone has committed to the drop-off route.",
+    title: "Parcel secured",
+    description: "The drone is ready to fly to the recipient.",
     actor: "system",
   },
   en_route_to_dropoff: {
-    title: "Drone en route to recipient",
-    description:
-      "The drone is flying toward the recipient drop-off point.",
+    title: "Drone heading to recipient",
+    description: "The drone is flying toward the drop-off meeting point.",
     actor: "system",
   },
   arrived_at_dropoff: {
-    title: "Arrived at drop-off",
-    description:
-      "The drone reached the drop-off area and is preparing recipient handoff.",
+    title: "Drone arrived at drop-off",
+    description: "The drone is above the drop-off point.",
     actor: "system",
   },
   dropoff_safety_check: {
-    title: "Drop-off safety check completed",
-    description:
-      "The drop-off zone was cleared for locker descent and parcel collection.",
+    title: "Drop-off area checked",
+    description: "The area is clear for lowering the locker.",
     actor: "system",
   },
   locker_descending_dropoff: {
@@ -133,37 +120,33 @@ const statusEventCopy: Partial<
     actor: "system",
   },
   locker_ascending_dropoff: {
-    title: "Locker secured after drop-off",
-    description:
-      "The emptied locker returned to its secured flight position.",
+    title: "Locker secured",
+    description: "The locker returned to the drone.",
     actor: "system",
   },
   delivery_completed: {
     title: "Delivery completed",
-    description:
-      "The recipient handoff was completed and mission closeout started.",
+    description: "The parcel was collected by the recipient.",
     actor: "system",
   },
   proof_generated: {
-    title: "Proof generated",
-    description:
-      "Proof of delivery was generated from handoff, locker and telemetry records.",
+    title: "Delivery record saved",
+    description: "Delivery details were saved to the order.",
     actor: "system",
   },
   mission_closed: {
-    title: "Mission closed",
-    description: "The operational mission record was closed.",
+    title: "Delivery closed",
+    description: "The delivery is complete.",
     actor: "system",
   },
   mission_failed: {
-    title: "Mission failed",
-    description: "The mission could not continue on the active route.",
+    title: "Delivery paused",
+    description: "This delivery cannot continue right now.",
     actor: "operator",
   },
   fallback_required: {
-    title: "Fallback required",
-    description:
-      "The mission requires operator handling or an alternate recovery path.",
+    title: "Support needed",
+    description: "SkySend support will handle the next step.",
     actor: "operator",
   },
 };
@@ -173,15 +156,13 @@ const actionEventCopy: Record<
   Pick<MissionEvent, "title" | "description" | "actor">
 > = {
   confirm_sender_position: {
-    title: "Sender position confirmed",
-    description:
-      "The sender confirmed they are present at the approved pickup point.",
+    title: "Sender confirmed drone position",
+    description: "The sender confirmed they can see the drone at pickup.",
     actor: "sender",
   },
   verify_pickup_pin: {
-    title: "Pickup PIN verified",
-    description:
-      "The pickup PIN was verified and the mission can continue to parcel handoff.",
+    title: "Pickup PIN used on locker",
+    description: "The locker was opened from the drone keypad.",
     actor: "sender",
   },
   confirm_parcel_loaded: {
@@ -191,15 +172,13 @@ const actionEventCopy: Record<
     actor: "sender",
   },
   confirm_recipient_position: {
-    title: "Recipient position confirmed",
-    description:
-      "The recipient confirmed they are present at the approved drop-off point.",
+    title: "Recipient confirmed drone position",
+    description: "The recipient confirmed they can see the drone at drop-off.",
     actor: "recipient",
   },
   verify_recipient_pin: {
-    title: "Recipient PIN verified",
-    description:
-      "The recipient PIN was verified and parcel collection can continue.",
+    title: "Recipient PIN used on locker",
+    description: "The locker was opened from the drone keypad.",
     actor: "recipient",
   },
   confirm_parcel_collected: {
@@ -209,9 +188,8 @@ const actionEventCopy: Record<
     actor: "recipient",
   },
   trigger_fallback: {
-    title: "Fallback triggered",
-    description:
-      "An operator triggered fallback handling for the active mission.",
+    title: "Support requested",
+    description: "SkySend support was requested for this delivery.",
     actor: "operator",
   },
 };
@@ -320,4 +298,3 @@ export function appendMissionEvent(
     events: [...mission.events, event],
   };
 }
-

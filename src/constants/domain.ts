@@ -40,11 +40,17 @@ export const deliveryUrgencyLabels: Record<DeliveryUrgency, string> = {
 };
 
 export const droneClassLabels: Record<DroneClass, string> = {
-  light_express: "Light Express",
-  standard_courier: "Standard Courier",
-  fragile_care: "Fragile Care",
-  long_range: "Long Range",
+  light_swift: "Light Swift",
+  light_secure: "Light Secure",
+  medium_standard: "Medium Standard",
+  medium_stabilized: "Medium Stabilized",
+  medium_long_range: "Medium Long Range",
   heavy_cargo: "Heavy Cargo",
+  heavy_max: "Heavy Max",
+  light_express: "Light Swift",
+  standard_courier: "Medium Standard",
+  fragile_care: "Medium Stabilized",
+  long_range: "Medium Long Range",
 };
 
 export const notificationTypeLabels: Record<NotificationType, string> = {
@@ -87,11 +93,13 @@ export const deliveryUrgencyOptions: Option<DeliveryUrgency>[] = [
 ];
 
 export const droneClassOptions: Option<DroneClass>[] = [
-  { label: droneClassLabels.light_express, value: "light_express" },
-  { label: droneClassLabels.standard_courier, value: "standard_courier" },
-  { label: droneClassLabels.fragile_care, value: "fragile_care" },
-  { label: droneClassLabels.long_range, value: "long_range" },
+  { label: droneClassLabels.light_swift, value: "light_swift" },
+  { label: droneClassLabels.light_secure, value: "light_secure" },
+  { label: droneClassLabels.medium_standard, value: "medium_standard" },
+  { label: droneClassLabels.medium_stabilized, value: "medium_stabilized" },
+  { label: droneClassLabels.medium_long_range, value: "medium_long_range" },
   { label: droneClassLabels.heavy_cargo, value: "heavy_cargo" },
+  { label: droneClassLabels.heavy_max, value: "heavy_max" },
 ];
 
 export const notificationTypeOptions: Option<NotificationType>[] = [

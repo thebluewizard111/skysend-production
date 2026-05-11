@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import {
   CheckCircle2,
   Clock3,
@@ -12,13 +11,11 @@ import {
 import { AppButton } from "@/components/shared/app-button";
 import { SectionCard } from "@/components/shared/section-card";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { Input } from "@/components/ui/input";
 import {
   missionStatusDescriptions,
   missionStatusLabels,
 } from "@/constants/mission";
 import { useMissionRuntime } from "@/hooks/use-mission-runtime";
-import { maskMissionPin } from "@/lib/mission-pin";
 import type { MissionStatus } from "@/types/mission";
 
 type RecipientPanelMode =
@@ -66,18 +63,18 @@ function getPanelCopy(mode: RecipientPanelMode, status: MissionStatus | null) {
   switch (mode) {
     case "confirm_position":
       return {
-        title: "Confirm drone position",
+        title: "Confirm you can see the drone",
         description:
-          "Confirm the drone is above the approved drop-off point before PIN verification.",
+          "Confirm the drone is above the approved drop-off point.",
         detail: "Confirm only if the drone is above the correct point.",
         badge: "Recipient action",
       };
     case "verify_pin":
       return {
-        title: "Verify recipient PIN",
+        title: "Use the locker PIN",
         description:
-          "Enter the 4-digit recipient PIN to authorize locker descent for collection.",
-        detail: "The locker opens only after PIN verification.",
+          "Use this PIN on the drone locker keypad to open the locker.",
+        detail: "The locker opens only after the PIN is entered on the keypad.",
         badge: "PIN required",
       };
     case "confirm_collection":
@@ -121,9 +118,9 @@ function getPanelCopy(mode: RecipientPanelMode, status: MissionStatus | null) {
       };
     case "before_dropoff":
       return {
-        title: "Drone en route to recipient",
+        title: "Drone heading to you",
         description:
-          "The drone is moving toward your drop-off point. Prepare to be at the approved handoff location.",
+          "The drone is moving toward your drop-off point. Prepare to be at the approved meeting point.",
         detail: "Move to the selected drop-off point when the drone is nearby.",
         badge: "En route",
       };
@@ -180,23 +177,16 @@ export function RecipientActionPanel() {
     verifyRecipientPin,
     confirmParcelCollected,
   } = useMissionRuntime();
-  const [pinInputState, setPinInputState] = useState({
-    key: "",
-    value: "",
-  });
   const mode = getPanelMode(currentStatus);
   const copy = getPanelCopy(mode, currentStatus);
   const recipientPin =
     currentMission?.pins.find((pin) => pin.purpose === "dropoff_verification") ??
     null;
-  const pinInputKey = `${currentStatus ?? "none"}:${recipientPin?.id ?? "none"}`;
-  const pinInput =
-    pinInputState.key === pinInputKey ? pinInputState.value : "";
   const requiresPin = mode === "verify_pin";
   const canSubmit =
     mode === "confirm_position" ||
     mode === "confirm_collection" ||
-    (requiresPin && pinInput.length === 4);
+    requiresPin;
 
   const handleAction = () => {
     if (mode === "confirm_position") {
@@ -205,7 +195,7 @@ export function RecipientActionPanel() {
     }
 
     if (mode === "verify_pin") {
-      verifyRecipientPin(pinInput);
+      verifyRecipientPin();
       return;
     }
 
@@ -242,26 +232,17 @@ export function RecipientActionPanel() {
               <div>
                 <p className="font-medium text-foreground">Recipient PIN</p>
                 <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                  The locker opens only after PIN verification.
+                  Use this PIN on the drone locker keypad.
                 </p>
               </div>
               {recipientPin ? (
-                <StatusBadge label={maskMissionPin(recipientPin.code)} tone="neutral" />
+                <StatusBadge label={recipientPin.code} tone="neutral" />
               ) : null}
             </div>
-            <Input
-              inputMode="numeric"
-              maxLength={4}
-              pattern="[0-9]*"
-              placeholder="Enter 4-digit PIN"
-              value={pinInput}
-              onChange={(event) =>
-                setPinInputState({
-                  key: pinInputKey,
-                  value: event.target.value.replace(/\D/g, "").slice(0, 4),
-                })
-              }
-            />
+            <p className="text-sm leading-6 text-muted-foreground">
+              Enter the PIN on the locker keypad to open it, then confirm here
+              after the locker opens.
+            </p>
           </div>
         ) : null}
 
@@ -276,9 +257,9 @@ export function RecipientActionPanel() {
           >
             {getPanelIcon(mode)}
             {mode === "confirm_position"
-              ? "Confirm drone position"
+              ? "Confirm you can see the drone"
               : mode === "verify_pin"
-                ? "Verify PIN"
+                ? "PIN used on locker"
                 : "Parcel collected"}
           </AppButton>
         ) : null}

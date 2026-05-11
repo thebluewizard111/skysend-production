@@ -38,7 +38,7 @@ export default async function AdminOrdersManagementPage({
         <PageHeader
           eyebrow="Admin Orders"
           title="Orders management for the Pitesti operating window."
-          description="Search, filter and review every order from one administrative surface prepared for a future Supabase-backed order table."
+          description="Search, filter and review every order from one administrative surface."
           actions={[
             {
               label: "Back to Admin",

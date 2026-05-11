@@ -13,6 +13,7 @@ import {
   parcelFragileLevelLabels,
   parcelPackagingOptions,
   parcelSizeOptions,
+  validateCreateDeliveryParcel,
 } from "@/lib/create-delivery-parcel";
 import type { CreateDeliveryParcelDraft } from "@/lib/create-delivery-parcel";
 import type { ParcelAssistantResult } from "@/types/parcel-assistant";
@@ -33,9 +34,23 @@ export const CreateDeliveryParcelSection = memo(function CreateDeliveryParcelSec
   onChange,
   onOpenAssistant,
 }: CreateDeliveryParcelSectionProps) {
+  const parcelValidation = validateCreateDeliveryParcel(parcel);
+  const sourceLabel =
+    parcel.valueSource === "assistant" ? "Updated by assistant" : "Edited manually";
+
+  function parseNumberInput(value: string) {
+    return value.trim() === "" ? null : Number(value);
+  }
+
   return (
     <div className="grid gap-5">
-      <div className="grid gap-5 2xl:grid-cols-[minmax(0,1fr)_minmax(18rem,0.72fr)]">
+      <div className="rounded-[calc(var(--radius)+0.5rem)] border border-border/80 bg-secondary/35 px-4 py-4">
+        <p className="text-sm leading-6 text-muted-foreground">
+          You can enter parcel details manually or use the assistant to prefill them.
+        </p>
+      </div>
+
+      <div className="grid gap-5 2xl:grid-cols-[minmax(0,1fr)_minmax(19rem,0.58fr)]">
         <div className="grid gap-4">
           <label className="grid gap-2">
             <span className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
@@ -105,9 +120,80 @@ export const CreateDeliveryParcelSection = memo(function CreateDeliveryParcelSec
             </label>
           </div>
 
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="grid gap-2">
+              <span className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                Weight kg
+              </span>
+              <input
+                type="number"
+                min="0.1"
+                step="0.1"
+                value={parcel.weightKg ?? ""}
+                placeholder="2.4"
+                className="h-12 min-w-0 rounded-2xl border border-input bg-card px-4 text-sm outline-none transition-[border-color,box-shadow] focus-visible:border-primary/15 focus-visible:ring-4 focus-visible:ring-ring"
+                onChange={(event) => onChange("weightKg", parseNumberInput(event.target.value))}
+              />
+              <p className="text-xs leading-5 text-muted-foreground">
+                {parcelValidation.weightMessage}
+              </p>
+            </label>
+
+            <div className="grid gap-4 sm:grid-cols-3 sm:col-span-2">
+              {([
+                ["lengthCm", "Length cm"],
+                ["widthCm", "Width cm"],
+                ["heightCm", "Height cm"],
+              ] as const).map(([field, label]) => (
+                <label key={field} className="grid gap-2">
+                  <span className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                    {label}
+                  </span>
+                  <input
+                    type="number"
+                    min="1"
+                    step="1"
+                    value={parcel[field] ?? ""}
+                    placeholder="Optional"
+                    className="h-12 min-w-0 rounded-2xl border border-input bg-card px-4 text-sm outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground/70 focus-visible:border-primary/15 focus-visible:ring-4 focus-visible:ring-ring"
+                    onChange={(event) => onChange(field, parseNumberInput(event.target.value))}
+                  />
+                </label>
+              ))}
+            </div>
+          </div>
+
+          {parcelValidation.dimensionsMessage ? (
+            <p className="text-sm leading-6 text-muted-foreground">
+              {parcelValidation.dimensionsMessage}
+            </p>
+          ) : null}
+
           <label className="grid gap-2">
             <span className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-              Optional content description
+              Fragility level
+            </span>
+            <select
+              value={parcel.fragilityLevel}
+              className="h-12 rounded-2xl border border-input bg-card px-4 text-sm outline-none transition-[border-color,box-shadow] focus-visible:border-primary/15 focus-visible:ring-4 focus-visible:ring-ring"
+              onChange={(event) =>
+                onChange(
+                  "fragilityLevel",
+                  event.target.value as CreateDeliveryParcelDraft["fragilityLevel"],
+                )
+              }
+            >
+              {Object.entries(parcelFragileLevelLabels).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="grid gap-2">
+            <span className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+              Package content description
             </span>
             <textarea
               value={parcel.contentDescription}
@@ -119,14 +205,14 @@ export const CreateDeliveryParcelSection = memo(function CreateDeliveryParcelSec
             />
           </label>
 
-          <div className="flex flex-wrap gap-3">
-            <AppButton type="button" onClick={onOpenAssistant}>
+          <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+            <AppButton type="button" className="w-full sm:w-fit" onClick={onOpenAssistant}>
               <Sparkles className="size-4" />
-              Open Parcel Assistant
+              Estimate with Parcel Assistant
             </AppButton>
-            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            <p className="flex items-center gap-2 text-sm text-muted-foreground sm:justify-end">
               <PackageSearch className="size-4" />
-              The assistant adds structured guidance, not absolute certainty.
+              {sourceLabel}
             </p>
           </div>
         </div>
@@ -135,9 +221,9 @@ export const CreateDeliveryParcelSection = memo(function CreateDeliveryParcelSec
           <CardContent className="grid gap-4 p-4 sm:p-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div className="space-y-1">
-                <p className="font-medium text-foreground">Parcel Assistant result</p>
+                <p className="font-medium text-foreground">Parcel profile</p>
                 <p className="text-sm leading-6 text-muted-foreground">
-                  A calm, first-pass recommendation based on the current parcel inputs.
+                  Manual parcel data controls weight, handling and drone fit.
                 </p>
               </div>
               <StatusBadge
@@ -150,7 +236,7 @@ export const CreateDeliveryParcelSection = memo(function CreateDeliveryParcelSec
               <div className="rounded-[calc(var(--radius)+0.25rem)] border border-border/80 bg-secondary/45 px-4 py-4">
                 <p className="text-sm text-muted-foreground">Estimated weight range</p>
                 <p className="mt-2 font-heading text-xl tracking-tight">
-                  {guidance.estimatedWeightRange}
+                  {parcel.weightKg ? `${parcel.weightKg.toFixed(1)} kg` : guidance.estimatedWeightRange}
                 </p>
               </div>
 

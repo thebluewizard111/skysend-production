@@ -11,6 +11,7 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { orderStatusLabels } from "@/constants/domain";
 import { AppButton } from "@/components/shared/app-button";
+import { RepeatDeliveryButton } from "@/components/delivery/repeat-delivery-button";
 import { formatDeliveryUrgency } from "@/lib/orders";
 import { readCreatedDeliveryOrders } from "@/lib/create-delivery-submit";
 import { cn } from "@/lib/utils";
@@ -120,7 +121,9 @@ function mapRuntimeOrderStatus(order: CreatedDeliveryOrder): ClientOrderSummary 
   const fulfillmentStatus = order.fulfillmentStatus ?? "order_created";
   const isUnpaid = paymentStatus === "unpaid" || paymentStatus === "processing";
   const statusFilter: ClientOrderStatusFilter =
-    isUnpaid || fulfillmentStatus === "order_created"
+    fulfillmentStatus === "canceled"
+      ? "cancelled"
+      : isUnpaid || fulfillmentStatus === "order_created"
       ? "scheduled"
       : fulfillmentStatus === "completed_mission"
         ? "completed"
@@ -130,13 +133,15 @@ function mapRuntimeOrderStatus(order: CreatedDeliveryOrder): ClientOrderSummary 
           : "active";
   const operationalStateLabel = isUnpaid
     ? "Unpaid order"
+    : fulfillmentStatus === "canceled"
+      ? "Order cancelled"
     : fulfillmentStatus === "completed_mission"
-      ? "Completed mission"
+      ? "Delivered"
       : fulfillmentStatus === "failed_mission"
-        ? "Failed mission"
+        ? "Delivery paused"
         : fulfillmentStatus === "fallback_required"
-          ? "Fallback mission"
-          : "Active mission";
+          ? "Support needed"
+          : "Active delivery";
 
   return {
     id: order.id,
@@ -188,6 +193,7 @@ function mapRuntimeOrderStatus(order: CreatedDeliveryOrder): ClientOrderSummary 
     },
     operationalStateLabel,
     isRuntimeOrder: true,
+    runtimeOrder: order,
   };
 }
 
@@ -344,12 +350,20 @@ export function ClientOrdersView({
                       {order.estimatedCostLabel}
                     </td>
                     <td className="px-4 py-4 text-right align-top">
-                      <AppButton asChild variant="ghost" size="sm">
-                        <Link href={order.href}>
-                          View details
-                          <ArrowRight className="size-4" />
-                        </Link>
-                      </AppButton>
+                      <div className="flex justify-end gap-2">
+                        {order.runtimeOrder ? (
+                          <RepeatDeliveryButton
+                            order={order.runtimeOrder}
+                            variant="ghost"
+                          />
+                        ) : null}
+                        <AppButton asChild variant="ghost" size="sm">
+                          <Link href={order.href}>
+                            View details
+                            <ArrowRight className="size-4" />
+                          </Link>
+                        </AppButton>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -412,12 +426,21 @@ export function ClientOrdersView({
                     </div>
                   </div>
 
-                  <AppButton asChild variant="outline" size="lg">
-                    <Link href={order.href}>
-                      View details
-                      <Search className="size-4" />
-                    </Link>
-                  </AppButton>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {order.runtimeOrder ? (
+                      <RepeatDeliveryButton
+                        order={order.runtimeOrder}
+                        size="lg"
+                        className="w-full"
+                      />
+                    ) : null}
+                    <AppButton asChild variant="outline" size="lg">
+                      <Link href={order.href}>
+                        View details
+                        <Search className="size-4" />
+                      </Link>
+                    </AppButton>
+                  </div>
                 </CardContent>
               </Card>
             ))}

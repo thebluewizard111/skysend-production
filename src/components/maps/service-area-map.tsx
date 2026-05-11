@@ -33,8 +33,7 @@ export function ServiceAreaMap() {
             />
           </div>
           <p className="mt-3 text-sm leading-6 text-muted-foreground">
-            Current launch coverage is centered on municipal Pitesti. The same
-            component is ready for future polygon-based city boundaries.
+            Current launch coverage is centered on municipal Pitesti.
           </p>
         </div>
       }

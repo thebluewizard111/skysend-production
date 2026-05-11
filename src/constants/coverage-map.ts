@@ -56,6 +56,6 @@ export const coveragePreviewStats = [
   {
     label: "Coverage mode",
     value: "Radius",
-    hint: "Prepared to upgrade later to polygon-based municipal boundaries.",
+    hint: "Municipal boundary model for the active Pitesti service area.",
   },
 ] as const;

@@ -1,4 +1,5 @@
 import type { DeliveryUrgency, OrderStatus, PaymentStatus } from "@/types/domain";
+import type { CreatedDeliveryOrder } from "@/types/create-delivery";
 
 export type ClientPaymentStatus = Extract<
   PaymentStatus,
@@ -37,6 +38,7 @@ export type ClientOrderSummary = {
   payment: ClientOrderPaymentSnapshot;
   operationalStateLabel?: string | null;
   isRuntimeOrder?: boolean;
+  runtimeOrder?: CreatedDeliveryOrder;
 };
 
 export type ClientOrderDetail = ClientOrderSummary & {

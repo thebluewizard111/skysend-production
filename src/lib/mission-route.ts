@@ -1,4 +1,4 @@
-import { droneFleetById } from "@/constants/drone-fleet";
+import { droneFleetById, legacyDroneClassMap } from "@/constants/drone-fleet";
 import { activeHub } from "@/constants/hub";
 import { defaultMissionDurations } from "@/constants/mission";
 import type { DroneClass } from "@/types/domain";
@@ -84,7 +84,11 @@ function getScaledDurationSeconds(
 }
 
 function getFlightSeconds(distanceKm: number, droneClass: DroneClass) {
-  const drone = droneFleetById[droneClass];
+  const normalizedDroneClass =
+    droneClass in droneFleetById
+      ? droneClass
+      : legacyDroneClassMap[droneClass as keyof typeof legacyDroneClassMap];
+  const drone = droneFleetById[normalizedDroneClass] ?? droneFleetById.medium_standard;
   const speedKph = Math.max(
     minimumOperationalSpeedKph,
     drone.estimatedSpeedKph * 0.72,

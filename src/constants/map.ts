@@ -54,7 +54,7 @@ export const fallbackMapStyle: StyleSpecification = {
       id: "skysend-background",
       type: "background",
       paint: {
-        "background-color": "#f4f7fb",
+        "background-color": "#05070A",
       },
     },
     {
@@ -62,10 +62,11 @@ export const fallbackMapStyle: StyleSpecification = {
       type: "raster",
       source: "skysend-raster-tiles",
       paint: {
-        "raster-opacity": 0.95,
-        "raster-brightness-max": 0.96,
-        "raster-saturation": -0.55,
-        "raster-contrast": 0.08,
+        "raster-opacity": 0.72,
+        "raster-brightness-min": 0,
+        "raster-brightness-max": 0.34,
+        "raster-saturation": -0.85,
+        "raster-contrast": 0.28,
       },
     },
   ],

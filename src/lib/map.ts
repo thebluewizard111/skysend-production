@@ -94,10 +94,10 @@ export function getServiceAreaMapOverlay(): MapOverlayDefinition {
   return {
     id: "pitesti-service-area",
     data: toGeoJsonPolygon(polygon),
-    fillColor: "#8ba7ca",
-    fillOpacity: 0.16,
-    lineColor: "#1c2940",
-    lineWidth: 2,
+    fillColor: "#20E7D5",
+    fillOpacity: 0.06,
+    lineColor: "#20E7D5",
+    lineWidth: 1.5,
   };
 }
 

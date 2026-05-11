@@ -86,8 +86,8 @@ export function CreatedDeliveryOrderDetails({
   const { payload } = createdOrder;
   const etaLabel = `${payload.estimatedEta.minMinutes} to ${payload.estimatedEta.maxMinutes} min`;
   const priceLabel = formatCurrency(
-    payload.estimatedPrice.amountMinor,
-    payload.estimatedPrice.currency,
+    payload.pricingSnapshot.total.amountMinor,
+    payload.pricingSnapshot.total.currency,
   );
   const parcelSummary = `${parcelCategoryLabels[payload.parcel.category]} / ${
     parcelSizeLabels[payload.parcel.approximateSize]
@@ -100,7 +100,8 @@ export function CreatedDeliveryOrderDetails({
   const isMissionFinal =
     isCompletedMission ||
     createdOrder.fulfillmentStatus === "failed_mission" ||
-    createdOrder.fulfillmentStatus === "fallback_required";
+    createdOrder.fulfillmentStatus === "fallback_required" ||
+    createdOrder.fulfillmentStatus === "canceled";
 
   return (
     <LiveMissionTrackingView

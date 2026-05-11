@@ -15,8 +15,8 @@ export function ParcelAssistantEntry() {
       <section className="grid gap-5">
         <PageHeader
           eyebrow="Order Creation"
-          title="Parcel Assistant foundation"
-          description="A reusable parcel guidance module for the create-order flow, designed as a panel instead of a floating chatbot."
+          title="Parcel Assistant"
+          description="Structured parcel guidance for delivery intake, weight range, handling signal and drone fit."
           actions={[
             {
               label: "Open Assistant",
@@ -36,7 +36,7 @@ export function ParcelAssistantEntry() {
             {[
               "Content description captures context a photo alone often misses.",
               "Packaging and size drive safer routing than image-only assumptions.",
-              "The same panel can later connect to pricing, restrictions, and recommendation logic.",
+              "The panel keeps parcel guidance aligned with pricing, restrictions and drone selection.",
             ].map((item) => (
               <div
                 key={item}
@@ -50,7 +50,7 @@ export function ParcelAssistantEntry() {
           <div className="flex flex-wrap gap-3">
             <AppButton type="button" onClick={() => setOpen(true)}>
               <WandSparkles className="size-4" />
-              Launch Parcel Assistant
+              Open Parcel Assistant
             </AppButton>
           </div>
         </SectionCard>

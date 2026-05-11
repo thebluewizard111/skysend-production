@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import {
   CheckCircle2,
   Crosshair,
@@ -12,7 +12,6 @@ import {
 import { AppButton } from "@/components/shared/app-button";
 import { SectionCard } from "@/components/shared/section-card";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { Input } from "@/components/ui/input";
 import {
   lockerStateLabels,
   missionActionLabels,
@@ -21,27 +20,26 @@ import {
 } from "@/constants/mission";
 import { useMissionRuntime } from "@/hooks/use-mission-runtime";
 import { getNextMissionStatus } from "@/lib/mission-state-machine";
-import { maskMissionPin } from "@/lib/mission-pin";
 import type { MissionAction } from "@/types/mission";
 
 function getActionDescription(action: MissionAction | null) {
   switch (action) {
     case "confirm_sender_position":
-      return "Confirm the sender is standing at the approved pickup point before PIN verification.";
+      return "Confirm you can see the drone above the pickup point.";
     case "verify_pickup_pin":
-      return "Enter the pickup PIN to authorize locker descent and parcel loading.";
+      return "Use this PIN on the drone locker keypad. Confirm after the locker opens.";
     case "confirm_parcel_loaded":
-      return "Confirm the parcel has been placed inside the locker and is ready to secure.";
+      return "Confirm the parcel is inside the locker.";
     case "confirm_recipient_position":
-      return "Confirm the recipient is standing at the approved drop-off point before PIN verification.";
+      return "Confirm you can see the drone above the drop-off point.";
     case "verify_recipient_pin":
-      return "Enter the recipient PIN to authorize locker descent and parcel collection.";
+      return "Use this PIN on the drone locker keypad. Confirm after the locker opens.";
     case "confirm_parcel_collected":
       return "Confirm the recipient has collected the parcel from the locker.";
     case "trigger_fallback":
-      return "Operator handling is required before this mission can continue.";
+      return "SkySend support is needed before this delivery can continue.";
     default:
-      return "The mission is advancing through the current operational step.";
+      return "The delivery is moving through the current step.";
   }
 }
 
@@ -49,16 +47,16 @@ function getButtonLabel(action: MissionAction | null) {
   switch (action) {
     case "confirm_sender_position":
     case "confirm_recipient_position":
-      return "Confirm position";
+      return "Confirm you can see the drone";
     case "verify_pickup_pin":
     case "verify_recipient_pin":
-      return "Verify PIN";
+      return "PIN used on locker";
     case "confirm_parcel_loaded":
       return "Parcel loaded";
     case "confirm_parcel_collected":
       return "Parcel collected";
     default:
-      return "Waiting for mission";
+      return "No action needed";
   }
 }
 
@@ -93,10 +91,6 @@ export function MissionActionPanel() {
     verifyRecipientPin,
     confirmParcelCollected,
   } = useMissionRuntime();
-  const [pinInputState, setPinInputState] = useState({
-    key: "",
-    value: "",
-  });
   const nextStatus = currentStatus ? getNextMissionStatus(currentStatus) : null;
   const isPickupPin = pendingAction === "verify_pickup_pin";
   const isRecipientPin = pendingAction === "verify_recipient_pin";
@@ -114,14 +108,7 @@ export function MissionActionPanel() {
     return currentMission?.pins.find((pin) => pin.purpose === purpose) ?? null;
   }, [currentMission?.pins, isPickupPin, isRecipientPin]);
   const requiresPin = Boolean(isPickupPin || isRecipientPin);
-  const pinInputKey = `${pendingAction ?? "none"}:${activePin?.id ?? "none"}`;
-  const pinInput =
-    pinInputState.key === pinInputKey ? pinInputState.value : "";
-  const canSubmit = pendingAction
-    ? requiresPin
-      ? pinInput.trim().length === 4
-      : true
-    : false;
+  const canSubmit = Boolean(pendingAction);
 
   const handleAction = () => {
     switch (pendingAction) {
@@ -129,7 +116,7 @@ export function MissionActionPanel() {
         confirmSenderPosition();
         break;
       case "verify_pickup_pin":
-        verifyPickupPin(pinInput);
+        verifyPickupPin();
         break;
       case "confirm_parcel_loaded":
         confirmParcelLoaded();
@@ -138,7 +125,7 @@ export function MissionActionPanel() {
         confirmRecipientPosition();
         break;
       case "verify_recipient_pin":
-        verifyRecipientPin(pinInput);
+        verifyRecipientPin();
         break;
       case "confirm_parcel_collected":
         confirmParcelCollected();
@@ -151,13 +138,13 @@ export function MissionActionPanel() {
   return (
     <SectionCard
       eyebrow="Action"
-      title="Mission action panel"
+      title="Next step"
       description={
         pendingAction
           ? getActionDescription(pendingAction)
           : nextStatus
             ? `Next operation: ${missionStatusLabels[nextStatus]}.`
-            : "The mission has no pending user action."
+            : "No action is needed right now."
       }
     >
       <div className="grid gap-4">
@@ -177,7 +164,7 @@ export function MissionActionPanel() {
                     ? missionActionLabels[pendingAction]
                     : currentStatus
                       ? missionStatusLabels[currentStatus]
-                      : "Preparing mission"}
+                      : "Preparing delivery"}
                 </p>
                 <p className="mt-1 text-sm text-muted-foreground">
                   {pendingAction
@@ -220,29 +207,20 @@ export function MissionActionPanel() {
                   {isPickupPin ? "Pickup PIN" : "Recipient PIN"}
                 </p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Secure handoff code for this mission.
+                  Use this PIN on the drone locker keypad.
                 </p>
               </div>
               {activePin ? (
                 <StatusBadge
-                  label={`${maskMissionPin(activePin.code)} / ${activePin.code}`}
+                  label={activePin.code}
                   tone="neutral"
                 />
               ) : null}
             </div>
-            <Input
-              inputMode="numeric"
-              maxLength={4}
-              pattern="[0-9]*"
-              placeholder="Enter 4-digit PIN"
-              value={pinInput}
-              onChange={(event) =>
-                setPinInputState({
-                  key: pinInputKey,
-                  value: event.target.value.replace(/\D/g, "").slice(0, 4),
-                })
-              }
-            />
+            <p className="text-sm leading-6 text-muted-foreground">
+              Enter the PIN on the locker keypad to open it. The website does
+              not unlock the locker.
+            </p>
           </div>
         ) : null}
 

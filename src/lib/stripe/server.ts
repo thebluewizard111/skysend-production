@@ -1,6 +1,5 @@
 import "server-only";
 import Stripe from "stripe";
-import { serverEnv } from "@/lib/env.server";
 import {
   assertStripeTestSecretKey,
   buildStripePaymentIntentMetadata,
@@ -10,8 +9,18 @@ import type { StripePaymentIntentDraft } from "@/types/stripe";
 
 let stripeServer: Stripe | null = null;
 
+function getStripeSecretKey() {
+  const secretKey = process.env.STRIPE_SECRET_KEY;
+
+  if (!secretKey || secretKey.trim().length === 0) {
+    throw new Error("[stripe] Missing STRIPE_SECRET_KEY.");
+  }
+
+  return assertStripeTestSecretKey(secretKey);
+}
+
 export function getStripeServer() {
-  const secretKey = assertStripeTestSecretKey(serverEnv.STRIPE_SECRET_KEY);
+  const secretKey = getStripeSecretKey();
 
   stripeServer ??= new Stripe(secretKey, {
     appInfo: {

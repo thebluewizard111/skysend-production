@@ -21,14 +21,14 @@ export function CoverageMapPreview({
     <div className={cn("grid gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(18rem,0.85fr)]", className)}>
       <LazyMapContainer
         className="min-h-[25rem]"
-        ariaLabel="SkySend coverage preview"
+        ariaLabel="SkySend coverage map"
         center={serviceAreaConfig.center}
         zoom={12.6}
         markers={coveragePreviewMarkers}
         overlays={serviceAreaOverlays}
         overlayContent={
           <div className="map-overlay-card max-w-sm">
-            <p className="type-caption">Coverage preview</p>
+            <p className="type-caption">Coverage map</p>
             <div className="mt-3 flex flex-wrap gap-2">
               <StatusBadge label="Pitesti active" tone="success" />
               <StatusBadge label="Service points shown" tone="info" />

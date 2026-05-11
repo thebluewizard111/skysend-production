@@ -31,7 +31,16 @@ type MissionControlBarProps = {
 };
 
 function formatSegmentLabel(value: string) {
-  return value.replaceAll("_", " ");
+  switch (value) {
+    case "warehouse_to_pickup":
+      return "heading to pickup";
+    case "pickup_to_dropoff":
+      return "flying to recipient";
+    case "dropoff_to_warehouse":
+      return "returning to hub";
+    default:
+      return "on route";
+  }
 }
 
 function formatSpeed(value?: number | null) {
@@ -67,7 +76,7 @@ export function MissionControlBar({
     : "Preparing mission";
   const progressPercent = Math.round(segmentProgress * 100);
   const progressText = activeSegment
-    ? `${progressPercent}% on ${formatSegmentLabel(activeSegment.type)}`
+    ? `${progressPercent}% ${formatSegmentLabel(activeSegment.type)}`
     : nextStatus
       ? `Next: ${missionStatusLabels[nextStatus]}`
       : etaLabel;
@@ -84,33 +93,34 @@ export function MissionControlBar({
       : "No payload";
 
   return (
-    <Card className="rounded-[var(--ui-radius-panel)] shadow-[var(--elevation-panel)]">
-      <CardContent className="grid gap-6 p-6 md:p-8">
+    <Card className="rounded-[var(--ui-radius-panel)] border-border/80 bg-card/90 shadow-[var(--elevation-panel)]">
+      <CardContent className="grid gap-5 p-5 md:p-6">
         <div className="flex flex-wrap items-center gap-3">
           <StatusBadge
-            label={isMissionRunning ? "Mission live" : "Mission ready"}
+            label={isMissionRunning ? "Delivery live" : "Order placed"}
             tone={isMissionRunning ? "success" : "neutral"}
+            className={isMissionRunning ? "motion-safe:animate-pulse" : undefined}
           />
           <StatusBadge
             label={statusText}
             tone={isWaitingForUser ? "warning" : "info"}
           />
-          <StatusBadge label="Pitesti operations" tone="neutral" />
+          <StatusBadge label="Pitești operations" tone="neutral" />
         </div>
 
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,0.78fr)_minmax(34rem,1fr)] lg:items-end">
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">Order {orderId}</p>
-            <h1 className="font-heading text-3xl tracking-tight sm:text-4xl">
-              Mission control for {pickupLabel} to {dropoffLabel}
+            <h1 className="font-heading text-2xl tracking-tight sm:text-3xl">
+              Live tracking from {pickupLabel} to {dropoffLabel}
             </h1>
             <p className="max-w-3xl text-sm leading-7 text-muted-foreground sm:text-base">
               Current operation: {progressText.toLocaleLowerCase("en-US")}.
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:min-w-[42rem]">
-            <div className="rounded-[calc(var(--radius)+0.375rem)] border border-border/80 bg-secondary/45 p-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-[calc(var(--radius)+0.375rem)] border border-border/80 bg-secondary/45 p-3.5">
               <div className="flex items-center gap-2 text-muted-foreground">
                 <Radio className="size-4" />
                 <p className="text-sm">Order</p>
@@ -119,7 +129,7 @@ export function MissionControlBar({
               <p className="mt-1 text-xs text-muted-foreground">{urgencyLabel}</p>
             </div>
 
-            <div className="rounded-[calc(var(--radius)+0.375rem)] border border-border/80 bg-secondary/45 p-4">
+            <div className="rounded-[calc(var(--radius)+0.375rem)] border border-border/80 bg-secondary/45 p-3.5">
               <div className="flex items-center gap-2 text-muted-foreground">
                 <Navigation className="size-4" />
                 <p className="text-sm">Progress</p>
@@ -128,7 +138,7 @@ export function MissionControlBar({
               <p className="mt-1 text-xs text-muted-foreground">ETA {etaLabel}</p>
             </div>
 
-            <div className="rounded-[calc(var(--radius)+0.375rem)] border border-border/80 bg-secondary/45 p-4">
+            <div className="rounded-[calc(var(--radius)+0.375rem)] border border-border/80 bg-secondary/45 p-3.5">
               <div className="flex items-center gap-2 text-muted-foreground">
                 <Box className="size-4" />
                 <p className="text-sm">Drone</p>
@@ -139,7 +149,7 @@ export function MissionControlBar({
               </p>
             </div>
 
-            <div className="rounded-[calc(var(--radius)+0.375rem)] border border-border/80 bg-secondary/45 p-4">
+            <div className="rounded-[calc(var(--radius)+0.375rem)] border border-border/80 bg-secondary/45 p-3.5">
               <div className="flex items-center gap-2 text-muted-foreground">
                 <LockKeyhole className="size-4" />
                 <p className="text-sm">Locker</p>
@@ -156,7 +166,7 @@ export function MissionControlBar({
             </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-4 lg:col-start-2 lg:min-w-[42rem]">
+          <div className="grid gap-3 sm:grid-cols-4 lg:col-start-2">
             <div className="rounded-[calc(var(--radius)+0.375rem)] border border-border/80 bg-background p-3">
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <Battery className="size-3.5" />

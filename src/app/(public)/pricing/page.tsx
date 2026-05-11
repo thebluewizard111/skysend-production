@@ -214,8 +214,8 @@ export default function PricingPage() {
               <div className="grid gap-3">
                 {[
                   "Base pricing keeps the page readable before an order exists.",
-                  "The create-delivery flow can later return a more precise estimate.",
-                  "The current structure is ready to support additional cities and pricing rules later.",
+                  "The create-delivery flow returns a route-specific estimate before payment.",
+                  "The current service area stays focused on Pitesti pricing rules.",
                 ].map((item) => (
                   <div
                     key={item}

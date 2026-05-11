@@ -8,6 +8,7 @@ import { activeHub } from "@/constants/hub";
 import { useMissionRuntime } from "@/hooks/use-mission-runtime";
 import { getMarkerDrivenViewport, getServiceAreaMapOverlay } from "@/lib/map";
 import { interpolateGeoPoint } from "@/lib/mission-route";
+import { cn } from "@/lib/utils";
 import type { MapLineDefinition, MapMarkerDefinition } from "@/types/map";
 import type { GeoPoint } from "@/types/service-area";
 import type { MissionStatus } from "@/types/mission";
@@ -21,6 +22,8 @@ type LiveMissionMapProps = {
     label: string;
     point: GeoPoint;
   };
+  className?: string;
+  mapClassName?: string;
 };
 
 const serviceAreaOverlays = [getServiceAreaMapOverlay()] as const;
@@ -60,7 +63,16 @@ const dropoffReachedStatuses: MissionStatus[] = [
 ];
 
 function formatSegmentLabel(value: string) {
-  return value.replaceAll("_", " ");
+  switch (value) {
+    case "warehouse_to_pickup":
+      return "Heading to pickup";
+    case "pickup_to_dropoff":
+      return "Flying to recipient";
+    case "dropoff_to_warehouse":
+      return "Returning to hub";
+    default:
+      return "On route";
+  }
 }
 
 function createLineData(
@@ -155,6 +167,8 @@ function buildRouteLinePoints({
 export function LiveMissionMap({
   fallbackPickup,
   fallbackDropoff,
+  className,
+  mapClassName,
 }: LiveMissionMapProps) {
   const {
     currentMission,
@@ -234,16 +248,16 @@ export function LiveMissionMap({
       {
         id: "mission-route-remaining",
         data: createLineData(routeLinePoints.remaining),
-        lineColor: "#5d718f",
-        lineOpacity: 0.45,
+        lineColor: "#6f8296",
+        lineOpacity: 0.34,
         lineWidth: 3,
         lineDasharray: [1.4, 1.2],
       },
       {
         id: "mission-route-completed",
         data: createLineData(routeLinePoints.completed),
-        lineColor: "#1c2940",
-        lineOpacity: 0.82,
+        lineColor: "#20E7D5",
+        lineOpacity: 0.78,
         lineWidth: 4,
       },
     ];
@@ -261,9 +275,10 @@ export function LiveMissionMap({
       eyebrow="Live Map"
       title="Mission route"
       description="The route starts at SkySend Pitesti Hub, continues to pickup and finishes at recipient drop-off."
+      className={cn("relative", className)}
     >
       <LazyMapContainer
-        className="min-h-[22rem] md:min-h-[26rem]"
+        className={cn("min-h-[28rem] md:min-h-[34rem]", mapClassName)}
         ariaLabel="Live SkySend mission map"
         center={viewport.center}
         zoom={viewport.zoom}
@@ -274,14 +289,17 @@ export function LiveMissionMap({
         lines={lines}
         overlayContent={
           <div className="map-overlay-card max-w-sm">
-            <p className="type-caption">Live mission map</p>
+            <div className="flex items-center gap-2">
+              <span className="size-2 rounded-full bg-accent motion-safe:animate-pulse" />
+              <p className="type-caption">Live delivery map</p>
+            </div>
             <div className="mt-3 flex flex-wrap gap-2">
               <StatusBadge label="Pitesti active" tone="success" />
               <StatusBadge
                 label={
                   activeSegment
                     ? formatSegmentLabel(activeSegment.type)
-                    : "Handoff"
+                    : "Meeting point"
                 }
                 tone="info"
               />
@@ -296,7 +314,7 @@ export function LiveMissionMap({
           label={
             activeSegment
               ? formatSegmentLabel(activeSegment.type)
-              : "Awaiting handoff"
+              : "Waiting at meeting point"
           }
           tone="info"
         />

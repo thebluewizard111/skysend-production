@@ -26,11 +26,17 @@ type PayloadVerificationStatus =
   | "requires_review";
 
 const dronePayloadLimitsKg: Record<DroneClass, number> = {
-  light_express: 1.5,
-  standard_courier: 3.5,
-  fragile_care: 2.5,
-  long_range: 2.2,
+  light_swift: 1.2,
+  light_secure: 1.6,
+  medium_standard: 3,
+  medium_stabilized: 2.8,
+  medium_long_range: 2.5,
   heavy_cargo: 8,
+  heavy_max: 12,
+  light_express: 1.2,
+  standard_courier: 3,
+  fragile_care: 2.8,
+  long_range: 2.5,
 };
 
 const statusCopy: Record<

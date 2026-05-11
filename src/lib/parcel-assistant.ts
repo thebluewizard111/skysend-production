@@ -275,10 +275,10 @@ function inferConfidenceNote(
     return `Higher confidence estimate based on matching content signals, packaging type and approximate size. ${packagingHint} ${droneLabel} is the recommended fit.`;
   }
 
-  return `Medium confidence estimate based on size, packaging and a limited set of keyword rules. ${packagingHint} ${droneLabel} is the current suggested class.`;
+  return `Medium confidence estimate based on parcel size, packaging and content description. ${packagingHint} ${droneLabel} is the current suggested class.`;
 }
 
-export const parcelAssistantMockRuleSummary = {
+export const parcelAssistantRuleSummary = {
   fragileEstimation:
     "Fragility is inferred from packaging first, then elevated by sensitive keywords such as medical, glass, lab, camera or electronics.",
   weightEstimation:
@@ -289,10 +289,15 @@ export const parcelAssistantMockRuleSummary = {
     "Confidence is higher when packaging and contents tell a consistent story, and lower when the description is vague or too short.",
 } as const;
 
-export function getParcelAssistantMockResult(
+export function getLocalParcelAssistantResult(
   input: ParcelAssistantInput,
 ): ParcelAssistantResult {
-  const fragileLevel = inferFragileLevel(input.contents, input.packaging);
+  const fragileLevel = input.fragilityLevel
+    ? getHigherFragilityLevel(
+        inferFragileLevel(input.contents, input.packaging),
+        input.fragilityLevel,
+      )
+    : inferFragileLevel(input.contents, input.packaging);
   const estimatedPayloadKg = inferEstimatedPayloadKg(input);
   const recommendedDrone =
     getRecommendedDrone({
@@ -312,6 +317,8 @@ export function getParcelAssistantMockResult(
 
   const result: Omit<ParcelAssistantResult, "confidenceNote"> = {
     estimatedWeightRange: inferWeightRange(input),
+    estimatedWeightKg: estimatedPayloadKg,
+    suggestedDimensionsCm: parcelSizeDimensions[input.approximateSize],
     fragileLevel,
     suggestedDroneClass,
   };

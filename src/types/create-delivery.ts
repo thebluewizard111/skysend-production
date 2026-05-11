@@ -1,9 +1,8 @@
 import type { CandidatePoint } from "@/types/candidate-points";
 import type { DeliveryUrgency, DroneClass } from "@/types/domain";
-import type {
-  ParcelCategory,
-  CreateDeliveryParcelDraft,
-} from "@/lib/create-delivery-parcel";
+import type { CreateDeliveryParcelDraft } from "@/lib/create-delivery-parcel";
+import type { ParcelCategory } from "@/types/parcel-assistant";
+import type { CreateDeliveryPricingSnapshot } from "@/types/pricing";
 import type {
   CreateDeliveryCoverageSummary,
   CreateDeliveryAddressDraft,
@@ -19,7 +18,8 @@ export type CreatedDeliveryFulfillmentStatus =
   | "active_mission"
   | "completed_mission"
   | "failed_mission"
-  | "fallback_required";
+  | "fallback_required"
+  | "canceled";
 
 export type CreatedDeliveryPaymentStatus =
   | "unpaid"
@@ -70,11 +70,13 @@ export type CreateDeliveryPayload = {
   selectedDropoffPoint: CreateDeliverySelectedPointPayload;
   parcel: CreateDeliveryParcelPayload;
   urgency: CreateDeliveryReviewUrgency;
+  scheduledAt: string | null;
   recommendedDroneClass: DroneClass;
   estimatedPrice: {
     amountMinor: number;
     currency: "RON";
   };
+  pricingSnapshot: CreateDeliveryPricingSnapshot;
   estimatedEcoMetrics: CreateDeliveryEcoMetricsPayload;
   estimatedEta: {
     minMinutes: number;
@@ -92,6 +94,8 @@ export type CreatedDeliveryOrder = {
   fulfillmentStatus?: CreatedDeliveryFulfillmentStatus;
   missionId?: string | null;
   missionStatus?: string | null;
+  recipientTrackingToken?: string | null;
+  recipientTrackingTokenExpiresAt?: string | null;
   stripePaymentIntentId?: string | null;
   paidAt?: string | null;
   completedAt?: string | null;

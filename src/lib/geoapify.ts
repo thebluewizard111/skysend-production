@@ -7,7 +7,7 @@ import type {
 
 const GEOAPIFY_MAPS_BASE_URL = "https://maps.geoapify.com/v1/styles";
 const GEOAPIFY_GEOCODING_BASE_URL = "https://api.geoapify.com/v1/geocode";
-const DEFAULT_GEOAPIFY_STYLE = "osm-carto";
+const DEFAULT_GEOAPIFY_STYLE = "dark-matter";
 
 export type GeoapifyAutocompleteOptions = {
   limit?: number;
@@ -35,6 +35,10 @@ export function toGeoapifyAddressSuggestion(
     id: result.place_id,
     label: result.formatted,
     secondaryLabel: toSecondaryLabel(result),
+    placeId: result.place_id,
+    resultType: result.result_type,
+    categories: result.categories ?? [],
+    distanceMeters: result.distance,
     geocodedAddress: {
       formattedAddress: result.formatted,
       location: {

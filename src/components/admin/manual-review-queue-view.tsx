@@ -226,7 +226,7 @@ export function ManualReviewQueueView({ items }: ManualReviewQueueViewProps) {
               ? `Order #${formatOrderId(selectedItem.orderId)}`
               : "No review item"
           }
-          description="Actions update this browser session only. Later this maps cleanly to review status records in Supabase."
+          description="Record the review decision and keep the order ready for the next operational step."
         >
           {selectedItem ? (
             <div className="grid gap-4">
@@ -308,21 +308,21 @@ export function ManualReviewQueueView({ items }: ManualReviewQueueViewProps) {
       </div>
 
       <SectionCard
-        eyebrow="Supabase Ready"
-        title="Review records can become a real workflow table"
-        description="The current implementation separates review items from orders, which makes it straightforward to persist decisions later."
+        eyebrow="Review Records"
+        title="Structured review history"
+        description="Each review item is tracked separately from the order so operators can follow the decision trail clearly."
       >
         <div className="rounded-[calc(var(--radius)+0.375rem)] border border-border/80 bg-secondary/45 p-5">
           <div className="flex items-center gap-3">
             <ClipboardCheck className="size-4 text-foreground" />
             <p className="font-medium text-foreground">
-              Suggested future table: manual_review_items
+              Review item record
             </p>
           </div>
           <p className="mt-3 text-sm leading-7 text-muted-foreground">
-            Store order id, issue type, risk level, recommended action,
-            assigned operator, status, decision notes and timestamps. The UI
-            already treats each review item as its own record.
+            Order id, issue type, risk level, recommended action, assigned
+            operator, status, decision notes and timestamps stay grouped in a
+            single operational record.
           </p>
         </div>
       </SectionCard>

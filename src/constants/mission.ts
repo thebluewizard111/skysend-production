@@ -5,110 +5,110 @@ import type {
 } from "@/types/mission";
 
 export const missionStatusLabels: Record<MissionStatus, string> = {
-  mission_created: "Mission created",
-  preflight_checks: "Preflight checks",
-  drone_dispatched: "Drone dispatched",
-  en_route_to_pickup: "En route to pickup",
-  arrived_at_pickup: "Arrived at pickup",
-  awaiting_sender_position_confirmation: "Awaiting sender position",
-  awaiting_pickup_pin: "Awaiting pickup PIN",
-  pickup_safety_check: "Pickup safety check",
-  locker_descending_pickup: "Locker descending",
-  awaiting_parcel_load: "Awaiting parcel load",
-  locker_ascending_pickup: "Locker ascending",
-  payload_verification: "Payload verification",
+  mission_created: "Order placed",
+  preflight_checks: "Preparing drone",
+  drone_dispatched: "Drone leaving hub",
+  en_route_to_pickup: "Drone heading to pickup",
+  arrived_at_pickup: "Drone is above the pickup point",
+  awaiting_sender_position_confirmation: "Waiting for sender",
+  awaiting_pickup_pin: "Use the PIN on the locker keypad",
+  pickup_safety_check: "Checking pickup area",
+  locker_descending_pickup: "Locker lowering",
+  awaiting_parcel_load: "Parcel ready to load",
+  locker_ascending_pickup: "Locker securing",
+  payload_verification: "Checking parcel",
   parcel_secured: "Parcel secured",
-  en_route_to_dropoff: "En route to drop-off",
-  arrived_at_dropoff: "Arrived at drop-off",
-  awaiting_recipient_position_confirmation: "Awaiting recipient position",
-  awaiting_recipient_pin: "Awaiting recipient PIN",
-  dropoff_safety_check: "Drop-off safety check",
-  locker_descending_dropoff: "Locker descending",
-  awaiting_parcel_collection: "Awaiting parcel collection",
-  locker_ascending_dropoff: "Locker ascending",
-  delivery_completed: "Delivery completed",
-  proof_generated: "Proof generated",
-  mission_closed: "Mission closed",
-  mission_failed: "Mission failed",
-  fallback_required: "Fallback required",
+  en_route_to_dropoff: "Flying to recipient",
+  arrived_at_dropoff: "Arriving at drop-off",
+  awaiting_recipient_position_confirmation: "Waiting for recipient",
+  awaiting_recipient_pin: "Use the PIN on the locker keypad",
+  dropoff_safety_check: "Checking drop-off area",
+  locker_descending_dropoff: "Locker lowering",
+  awaiting_parcel_collection: "Ready for collection",
+  locker_ascending_dropoff: "Locker securing",
+  delivery_completed: "Delivered",
+  proof_generated: "Delivered",
+  mission_closed: "Delivered",
+  mission_failed: "Delivery paused",
+  fallback_required: "Support needed",
 };
 
 export const missionStatusDescriptions: Record<MissionStatus, string> = {
   mission_created:
-    "The confirmed order has been converted into an operational drone mission.",
+    "Your order is confirmed. Dispatch will start shortly.",
   preflight_checks:
-    "The hub is validating aircraft readiness, locker status and route constraints.",
+    "SkySend is assigning the drone, checking battery and preparing the locker.",
   drone_dispatched:
-    "The assigned drone has departed SkySend Pitești Hub.",
+    "The drone is leaving SkySend Pitești Hub.",
   en_route_to_pickup:
-    "The drone is flying from the hub toward the sender pickup point.",
+    "The drone is flying toward the pickup meeting point.",
   arrived_at_pickup:
-    "The drone has reached the pickup area and is stabilizing for handoff.",
+    "The drone is hovering above the pickup point.",
   awaiting_sender_position_confirmation:
-    "The sender must confirm they are in the approved pickup position.",
+    "Confirm only when you can see the drone above the pickup point.",
   awaiting_pickup_pin:
-    "The sender must provide the pickup PIN before locker access is released.",
+    "Use this PIN on the drone locker keypad to open it.",
   pickup_safety_check:
-    "The system is checking pickup area clearance before lowering the locker.",
+    "SkySend is checking the area before lowering the locker.",
   locker_descending_pickup:
-    "The drone locker is descending for parcel loading.",
+    "The locker is lowering for parcel loading.",
   awaiting_parcel_load:
-    "The locker is ready and waiting for the sender to load the parcel.",
+    "Place the parcel inside the locker, then confirm it is loaded.",
   locker_ascending_pickup:
-    "The loaded locker is ascending back to the secured flight position.",
+    "The locker is securing the parcel for flight.",
   payload_verification:
-    "The mission is verifying parcel presence and payload constraints.",
+    "SkySend is checking that the parcel is safe to fly.",
   parcel_secured:
-    "The parcel is secured and the route to drop-off is being committed.",
+    "The parcel is secured inside the locker.",
   en_route_to_dropoff:
-    "The drone is flying toward the recipient drop-off point.",
+    "The drone is flying toward the recipient.",
   arrived_at_dropoff:
-    "The drone has reached the drop-off area and is preparing final handoff.",
+    "The drone is arriving at the drop-off meeting point.",
   awaiting_recipient_position_confirmation:
-    "The recipient must confirm they are in the approved drop-off position.",
+    "Confirm only when you can see the drone above the drop-off point.",
   awaiting_recipient_pin:
-    "The recipient must provide the delivery PIN before collection is released.",
+    "Use this PIN on the drone locker keypad to open it.",
   dropoff_safety_check:
-    "The system is checking drop-off area clearance before lowering the locker.",
+    "SkySend is checking the area before lowering the locker.",
   locker_descending_dropoff:
-    "The drone locker is descending for parcel collection.",
+    "The locker is lowering for collection.",
   awaiting_parcel_collection:
-    "The locker is ready and waiting for the recipient to collect the parcel.",
+    "Collect the parcel from the locker, then confirm collection.",
   locker_ascending_dropoff:
-    "The emptied locker is ascending back to the secured flight position.",
+    "The locker is returning to the drone.",
   delivery_completed:
-    "The parcel handoff is complete and the drone is finalizing mission records.",
+    "The parcel was collected successfully.",
   proof_generated:
-    "Proof of delivery has been generated from PIN, locker and telemetry records.",
+    "Delivery details are saved and ready for order records.",
   mission_closed:
-    "The operational mission has been closed.",
+    "The delivery is complete.",
   mission_failed:
-    "The mission cannot continue in its current operational path.",
+    "This delivery cannot continue right now.",
   fallback_required:
-    "The mission requires operator handling or an alternate recovery path.",
+    "SkySend support will handle the next step.",
 };
 
 export const lockerStateLabels: Record<LockerState, string> = {
   attached: "Attached",
-  preparing_descent: "Preparing descent",
-  descending: "Descending",
-  ready_for_load: "Ready for load",
-  loaded: "Loaded",
-  ascending: "Ascending",
+  preparing_descent: "Preparing to lower",
+  descending: "Lowering",
+  ready_for_load: "Ready for parcel",
+  loaded: "Parcel loaded",
+  ascending: "Securing",
   secured: "Secured",
-  ready_for_unload: "Ready for unload",
-  emptied: "Emptied",
+  ready_for_unload: "Ready to open",
+  emptied: "Parcel collected",
   locked: "Locked",
 };
 
 export const missionActionLabels: Record<MissionAction, string> = {
-  confirm_sender_position: "Confirm sender position",
-  verify_pickup_pin: "Verify pickup PIN",
-  confirm_parcel_loaded: "Confirm parcel loaded",
-  confirm_recipient_position: "Confirm recipient position",
-  verify_recipient_pin: "Verify recipient PIN",
-  confirm_parcel_collected: "Confirm parcel collected",
-  trigger_fallback: "Trigger fallback",
+  confirm_sender_position: "Confirm you can see the drone",
+  verify_pickup_pin: "PIN used on locker",
+  confirm_parcel_loaded: "Parcel loaded",
+  confirm_recipient_position: "Confirm you can see the drone",
+  verify_recipient_pin: "PIN used on locker",
+  confirm_parcel_collected: "Parcel collected",
+  trigger_fallback: "Contact support",
 };
 
 export type MissionDurationRange = {
@@ -133,4 +133,3 @@ export const defaultMissionDurations = {
   },
   dropoffSafetyCheck: 4,
 } satisfies Record<string, MissionDurationSeconds>;
-

@@ -16,7 +16,7 @@ export const publicPageContent = {
     description:
       "SkySend keeps the flow direct: create the delivery, confirm the active zone, release dispatch and follow the order to handoff.",
     summary:
-      "This page explains the current delivery flow in practical terms, using the same language a live logistics product would use.",
+      "This page explains the current delivery flow in practical operational terms.",
     pillars: [
       {
         title: "Order creation",
@@ -60,7 +60,7 @@ export const publicPageContent = {
     description:
       "Pricing keeps the service understandable for current Pitesti operations and larger commercial accounts.",
     summary:
-      "The pricing surface is meant to read like part of an active service, not a startup sales page.",
+      "The pricing surface keeps each delivery estimate clear before checkout.",
     pillars: [
       {
         title: "Active city plans",
@@ -86,7 +86,7 @@ export const publicPageContent = {
     pillars: [
       {
         title: "Deployment questions",
-        body: "Covers onboarding flow, account setup and how new service areas would be introduced later.",
+        body: "Covers onboarding flow, account setup and current service-area availability.",
       },
       {
         title: "Service model questions",

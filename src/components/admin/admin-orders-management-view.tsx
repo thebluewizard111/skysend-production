@@ -146,11 +146,11 @@ function getDisplayReviewReason(
   reviewStatus: AdminOrderReviewStatus,
 ) {
   if (reviewStatus === "resolved") {
-    return "Issue resolved in this session. Persist this state later through Supabase.";
+    return "Issue resolved and recorded for operational follow-up.";
   }
 
   if (reviewStatus === "needs_review" && order.reviewStatus === "clear") {
-    return "Manually flagged for admin review in this session.";
+    return "Manually flagged for admin review.";
   }
 
   return order.reviewReason;
@@ -508,7 +508,7 @@ export function AdminOrdersManagementView({
         <SectionCard
           eyebrow="Selected Order"
           title={selectedOrder ? `#${formatOrderId(selectedOrder.id)}` : "No order"}
-          description="This side panel previews the operational reason behind review state changes."
+          description="This side panel shows the operational reason behind review state changes."
         >
           {selectedOrder ? (
             <div className="grid gap-4">

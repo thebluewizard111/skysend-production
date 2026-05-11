@@ -2,7 +2,6 @@
   "name": "skysend",
   "version": "0.1.0",
   "private": true,
-  "next": "16.2.4"
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -22,7 +21,6 @@
     "maplibre-gl": "^5.24.0",
     "motion": "^12.38.0",
     "next": "16.2.4",
-    "openai": "^6.34.0",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "stripe": "^22.0.2",

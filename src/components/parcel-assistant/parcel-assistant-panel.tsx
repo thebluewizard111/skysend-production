@@ -3,12 +3,13 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { LoaderCircle, PackagePlus, Sparkles, X } from "lucide-react";
 import { droneClassLabels } from "@/constants/domain";
+import { parcelCategoryLabels } from "@/lib/create-delivery-parcel";
 import {
   parcelPackagingOptions,
   parcelSizeOptions,
 } from "@/constants/parcel-assistant";
 import {
-  getParcelAssistantMockResult,
+  getLocalParcelAssistantResult,
   parcelFragileLevelLabels,
 } from "@/lib/parcel-assistant";
 import type { ParcelAssistantInput } from "@/types/parcel-assistant";
@@ -25,8 +26,10 @@ import { Input } from "@/components/ui/input";
 
 const initialState: ParcelAssistantInput = {
   contents: "",
+  category: "retail",
   packaging: "boxed",
   approximateSize: "small",
+  fragilityLevel: "low",
 };
 
 export type ParcelAssistantPanelProps = {
@@ -69,34 +72,30 @@ export function ParcelAssistantPanel({
   }, [open, onClose]);
 
   const localResult = useMemo(() => {
-    return getParcelAssistantMockResult(formState);
+    return getLocalParcelAssistantResult(formState);
   }, [formState]);
-  const estimateSourceLabel =
-    estimate?.source === "ai_assisted"
-      ? "AI-assisted"
-      : estimate?.source === "local_fallback"
-        ? "Local fallback"
-        : "Local baseline";
-  const estimateSourceTone =
-    estimate?.source === "ai_assisted"
-      ? ("success" as const)
-      : estimate?.source === "local_fallback"
-        ? ("warning" as const)
-        : ("info" as const);
   const weightLabel = estimate
     ? `${estimate.estimatedWeightMin} - ${estimate.estimatedWeightMax} kg`
-    : localResult.estimatedWeightRange;
-  const fragileLevel = estimate?.fragileLevel ?? localResult.fragileLevel;
+    : "Awaiting estimate";
+  const estimatedWeightKg = estimate
+    ? Number(((estimate.estimatedWeightMin + estimate.estimatedWeightMax) / 2).toFixed(1))
+    : null;
+  const fragileLevel =
+    estimate?.fragileLevel ?? formState.fragilityLevel ?? localResult.fragileLevel;
   const recommendedDroneClass =
     estimate?.recommendedDroneClass ?? localResult.suggestedDroneClass;
   const explanation =
     estimate?.explanation ??
-    `${localResult.confidenceNote} Run the server estimator for AI-assisted material and item detection.`;
+    "Run the server estimator to detect likely items, materials, weight range and drone fit.";
   const appliedResult: ParcelAssistantResult = {
     estimatedWeightRange: weightLabel,
+    estimatedWeightKg,
+    suggestedDimensionsCm: estimate?.suggestedDimensionsCm ?? localResult.suggestedDimensionsCm ?? null,
     fragileLevel,
     suggestedDroneClass: recommendedDroneClass,
-    confidenceNote: explanation,
+    confidenceNote: estimate
+      ? explanation
+      : "Run the estimator to prefill weight, handling and drone fit from the package details.",
   };
 
   function updateFormState(nextState: ParcelAssistantInput) {
@@ -112,7 +111,7 @@ export function ParcelAssistantPanel({
     const timeout = window.setTimeout(() => controller.abort(), 7000);
 
     try {
-      const response = await fetch("/api/parcel-estimate", {
+      const response = await fetch("/api/ai/parcel-estimate", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -120,8 +119,10 @@ export function ParcelAssistantPanel({
         signal: controller.signal,
         body: JSON.stringify({
           contentDescription: formState.contents,
+          category: formState.category ?? "retail",
           packaging: formState.packaging,
           approximateSize: formState.approximateSize,
+          currentFragileLevel: formState.fragilityLevel ?? localResult.fragileLevel,
         }),
       });
 
@@ -136,10 +137,10 @@ export function ParcelAssistantPanel({
       setEstimate(null);
       setEstimateError(
         error instanceof DOMException && error.name === "AbortError"
-          ? "Parcel estimate took too long."
+          ? "Estimator unavailable right now. Add package weight manually."
           : error instanceof Error
           ? error.message
-          : "Parcel estimate could not be refreshed.",
+          : "Estimator unavailable right now. Add package weight manually.",
       );
     } finally {
       window.clearTimeout(timeout);
@@ -178,8 +179,8 @@ export function ParcelAssistantPanel({
                 Package guidance for order creation
               </h2>
               <p className="text-sm leading-6 text-muted-foreground">
-                Structured input beats a vague guess. This module estimates parcel
-                profile and suggests a suitable fleet class before dispatch.
+                Estimate parcel profile, likely materials and drone fit before
+                dispatch. Final weight is still confirmed at pickup.
               </p>
             </div>
           </div>
@@ -199,7 +200,7 @@ export function ParcelAssistantPanel({
           <SectionCard
             eyebrow="Parcel Input"
             title="Describe the parcel"
-            description="Keep the input simple and operational. The server estimator can add AI-assisted item detection while the local baseline keeps the flow available."
+            description="The estimator runs server-side and returns a structured package profile for dispatch."
           >
             <label className="grid gap-2">
               <span className="text-sm font-medium">Package contents</span>
@@ -217,6 +218,15 @@ export function ParcelAssistantPanel({
             </label>
 
             <div className="grid gap-4 sm:grid-cols-2">
+              <label className="grid gap-2">
+                <span className="text-sm font-medium">Parcel category</span>
+                <Input
+                  value={parcelCategoryLabels[formState.category ?? "retail"]}
+                  readOnly
+                  aria-label="Parcel category"
+                />
+              </label>
+
               <label className="grid gap-2">
                 <span className="text-sm font-medium">Packaging</span>
                 <select
@@ -257,6 +267,27 @@ export function ParcelAssistantPanel({
                   ))}
                 </select>
               </label>
+
+              <label className="grid gap-2">
+                <span className="text-sm font-medium">Fragility level</span>
+                <select
+                  value={formState.fragilityLevel ?? "low"}
+                  className="h-12 rounded-2xl border border-input bg-card px-4 text-sm outline-none transition-[border-color,box-shadow] focus-visible:border-primary/15 focus-visible:ring-4 focus-visible:ring-ring"
+                  onChange={(event) =>
+                    updateFormState({
+                      ...formState,
+                      fragilityLevel:
+                        event.target.value as ParcelAssistantInput["fragilityLevel"],
+                    })
+                  }
+                >
+                  {Object.entries(parcelFragileLevelLabels).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
@@ -284,28 +315,31 @@ export function ParcelAssistantPanel({
                   ) : (
                     <Sparkles className="size-4" />
                   )}
-                  Estimate
+                  Estimate package
                 </AppButton>
               </div>
             </div>
 
             {estimateError ? (
               <div className="rounded-[calc(var(--radius)+0.375rem)] border border-warning/30 bg-warning/10 px-4 py-3 text-sm leading-6 text-muted-foreground">
-                {estimateError} Local baseline remains available and can still be applied.
+                {estimateError}
               </div>
             ) : null}
           </SectionCard>
 
           <SectionCard
             eyebrow="Fit Result"
-            title="Dispatch guidance preview"
+            title="Dispatch guidance"
             description="The estimate is directional. It supports intake and drone fit, but does not promise exact weight."
           >
             <div className="flex flex-wrap items-center gap-2">
-              <StatusBadge label={estimateSourceLabel} tone={estimateSourceTone} />
+              <StatusBadge
+                label={estimate ? "Guidance ready" : "Awaiting estimate"}
+                tone={estimate ? "success" : "info"}
+              />
               {estimate ? (
                 <StatusBadge
-                  label={`${Math.round(estimate.confidence * 100)}% confidence`}
+                  label={`${estimate.confidence} confidence`}
                   tone="info"
                 />
               ) : null}
@@ -350,6 +384,28 @@ export function ParcelAssistantPanel({
               </div>
             ) : null}
 
+            {estimate ? (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="rounded-[var(--ui-radius-card)] border border-border/80 bg-secondary/35 px-4 py-4">
+                  <p className="text-sm text-muted-foreground">Materials</p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {estimate.materials.map((material) => (
+                      <StatusBadge key={material} label={material} tone="neutral" />
+                    ))}
+                  </div>
+                </div>
+
+                <div className="rounded-[var(--ui-radius-card)] border border-border/80 bg-secondary/35 px-4 py-4">
+                  <p className="text-sm text-muted-foreground">
+                    Packaging assumption
+                  </p>
+                  <p className="mt-3 text-sm leading-6 text-muted-foreground">
+                    {estimate.packagingAssumption}
+                  </p>
+                </div>
+              </div>
+            ) : null}
+
             <div className="rounded-[var(--ui-radius-card)] border border-border/80 bg-card px-4 py-4">
               <div className="flex items-start justify-between gap-4">
                 <div className="space-y-2">
@@ -374,10 +430,11 @@ export function ParcelAssistantPanel({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Sparkles className="size-4" />
-              Designed for order creation, not as a global floating bot.
+              Designed for order creation and dispatch fit.
             </div>
             <AppButton
               type="button"
+              disabled={!estimate || isEstimating}
               onClick={() => {
                 onApply?.(formState, appliedResult);
                 onClose();
